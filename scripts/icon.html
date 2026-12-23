@@ -1,0 +1,18 @@
+<!doctype html><html><body style="margin:0;background:#1E2A3A">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="190" y1="300" x2="834" y2="724"><stop offset="0" stop-color="#E6C98A"/><stop offset="1" stop-color="#B08A4E"/></linearGradient>
+    <radialGradient id="bg" cx="50%" cy="38%" r="75%"><stop offset="0" stop-color="#2B3B50"/><stop offset="1" stop-color="#18222F"/></radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- two rings, linked: the right ring passes over the left at the top and under it at the bottom -->
+  <g fill="none" stroke="url(#g)" stroke-width="54" stroke-linecap="round">
+    <circle cx="402" cy="512" r="212"/>
+    <circle cx="622" cy="512" r="212"/>
+  </g>
+  <!-- the under-pass: redraw a short arc of the left ring over the right one, with a dark edge so it reads as woven -->
+  <g fill="none" stroke-linecap="butt">
+    <path d="M 554.5 659.3 A 212 212 0 0 1 460.4 715.8" stroke="#1C2734" stroke-width="84"/>
+    <path d="M 569.1 642.5 A 212 212 0 0 1 438.8 720.8" stroke="url(#g)" stroke-width="54"/>
+  </g>
+</svg></body></html>

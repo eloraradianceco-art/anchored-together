@@ -1,0 +1,569 @@
+// Anchored Together: the signed-in app.
+// `state` is the whole couple as this person may see it (see supabase/anchored_together.sql, at_state_for).
+// Every change calls one database function and replaces `state` with what it returns.
+import { useState, useEffect, useRef, useCallback } from 'react'
+import { supabase } from './supabaseClient'
+import { call, friendly } from './api'
+import { WEEKS, RHYTHM, SEASONS } from './weeks'
+import { VERSES } from './verses.generated'
+import { APP_URL } from './entryBrand'
+import NotifySettings from './components/NotifySettings'
+import AccountPrivacy from './components/AccountPrivacy'
+import ScriptureCredits from './components/ScriptureCredits'
+
+const DISPLAY = "'Cinzel',Georgia,serif"
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+const SIX_DAYS = 6 * 24 * 60 * 60 * 1000
+const weekOf = (n) => WEEKS.find((w) => w.n === n) || WEEKS[0]
+const seasonOf = (n) => SEASONS.find((s) => n >= s.from && n <= s.to) || SEASONS[0]
+const dateText = (iso) => { try { return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) } catch { return '' } }
+const has = (v) => typeof v === 'string' && v.trim().length > 0
+
+const DATE_IDEAS = [
+  'Cook a meal neither of you has made before.', 'Take a walk with no phones and no destination.', 'Coffee and one question each: what are you hoping for this year?',
+  'Go back to where you had your first date.', 'Watch the sunrise or the sunset with something warm to drink.', 'Pick a book of the Bible and read a chapter out loud to each other.',
+  'Dessert only. Dress up anyway.', 'Look through your wedding photos and tell the stories.', 'Serve somewhere together for an afternoon.', 'Drive with the windows down and each pick three songs.',
+  'Plan a trip you may never take, down to the restaurants.', 'Picnic on the living room floor after the house is quiet.', 'Teach each other something you are good at.', 'Write each other a letter and trade them over dinner.',
+  'Visit a town within an hour that neither of you has walked through.', 'Play a board game or cards. Loser does the dishes.',
+]
+
+// ── small pieces ───────────────────────────────────────────────────────────────────────────────
+const card = { background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 16, padding: '18px 18px', boxShadow: '0 1px 2px rgba(34,48,63,0.05)' }
+const eyebrow = { fontFamily: DISPLAY, fontSize: 11.5, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--gold)' }
+const h2 = { fontFamily: DISPLAY, fontSize: 22, fontWeight: 600, letterSpacing: '0.03em', lineHeight: 1.25, color: 'var(--ink)' }
+const primary = { display: 'block', width: '100%', background: 'var(--clay)', color: '#fff', border: '1px solid var(--clay)', borderRadius: 14, padding: '15px 20px', fontSize: 17, fontFamily: DISPLAY, letterSpacing: '0.06em', textAlign: 'center' }
+const secondary = { ...primary, background: 'transparent', color: 'var(--clay-d)', border: '1px solid #D9B8AC' }
+const quiet = { background: 'none', border: 'none', color: 'var(--clay-d)', textDecoration: 'underline', textUnderlineOffset: 3, fontSize: 16, padding: '8px 4px' }
+const field = { width: '100%', background: '#fff', border: '1px solid #CFC3AE', borderRadius: 12, padding: '12px 14px', lineHeight: 1.5 }
+
+function Notice({ tone = 'ok', children }) {
+  const c = tone === 'error' ? { bg: 'rgba(168,80,58,0.08)', b: 'rgba(168,80,58,0.4)', t: '#8F3A26' } : { bg: 'rgba(63,107,82,0.08)', b: 'rgba(63,107,82,0.35)', t: '#2F5740' }
+  return <div role={tone === 'error' ? 'alert' : 'status'} style={{ background: c.bg, border: `1px solid ${c.b}`, color: c.t, borderRadius: 12, padding: '12px 14px', fontSize: 16, lineHeight: 1.5 }}>{children}</div>
+}
+
+function Verse({ week }) {
+  return (
+    <figure style={{ ...card, background: 'var(--wash)', borderColor: '#E6D9C2', margin: 0 }}>
+      <blockquote style={{ fontSize: 20, lineHeight: 1.6, fontStyle: 'italic', color: 'var(--ink)' }}>“{VERSES[week.ref]}”</blockquote>
+      <figcaption style={{ ...eyebrow, marginTop: 10 }}>{week.ref} · BSB</figcaption>
+    </figure>
+  )
+}
+
+// ── setup: start a couple or join one ──────────────────────────────────────────────────────────
+function Setup({ act, busy, error, inviteCode, email, onSignOut }) {
+  const [mode, setMode] = useState(inviteCode ? 'join' : 'start')
+  const [name, setName] = useState('')
+  const [role, setRole] = useState('')
+  const [code, setCode] = useState(inviteCode || '')
+  const tab = (id, label) => (
+    <button type="button" role="tab" aria-selected={mode === id} onClick={() => setMode(id)}
+      style={{ flex: 1, padding: '11px 8px', borderRadius: 10, border: 'none', fontSize: 16, background: mode === id ? 'var(--ink)' : 'transparent', color: mode === id ? '#fff' : 'var(--muted)' }}>{label}</button>
+  )
+  const submit = (e) => {
+    e.preventDefault()
+    if (mode === 'start') act('at_create_couple', { p_name: name, p_role: role })
+    else act('at_join', { p_code: code, p_name: name }).then((ok) => { if (ok) { try { localStorage.removeItem('at_invite') } catch { /* private mode */ } } })
+  }
+  const ready = has(name) && (mode === 'start' ? !!role : code.replace(/[^A-Za-z0-9]/g, '').length === 6)
+  return (
+    <main style={{ maxWidth: 480, margin: '0 auto', padding: 'calc(var(--safe-top) + 28px) 18px 40px' }} data-setup>
+      <div style={{ textAlign: 'center', marginBottom: 22 }}>
+        <img src="/icon-192.png" alt="" width="60" height="60" style={{ borderRadius: 14, marginBottom: 12 }} />
+        <div style={eyebrow}>Anchored Together</div>
+        <h1 style={{ ...h2, fontSize: 26, marginTop: 6 }}>First, the two of you</h1>
+        <p style={{ color: 'var(--muted)', marginTop: 8 }}>Each of you has your own account. One starts, the other joins with a code.</p>
+      </div>
+      <div role="tablist" style={{ display: 'flex', gap: 4, background: 'var(--wash)', borderRadius: 12, padding: 4, marginBottom: 16 }}>
+        {tab('start', 'Start our couple')}{tab('join', 'I have a code')}
+      </div>
+      <form onSubmit={submit} style={{ ...card, display: 'grid', gap: 14 }}>
+        {mode === 'join' && (
+          <label style={{ display: 'grid', gap: 6 }}>
+            <span style={{ fontSize: 16 }}>Code from your spouse</span>
+            <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="6 letters and numbers" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={8}
+              style={{ ...field, letterSpacing: '0.25em', fontFamily: DISPLAY, fontSize: 20, textAlign: 'center' }} />
+          </label>
+        )}
+        <label style={{ display: 'grid', gap: 6 }}>
+          <span style={{ fontSize: 16 }}>Your first name</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="What your spouse calls you" maxLength={40} autoComplete="given-name" style={field} />
+        </label>
+        {mode === 'start' && (
+          <fieldset style={{ border: 'none' }}>
+            <legend style={{ fontSize: 16, marginBottom: 6 }}>I am the</legend>
+            <div style={{ display: 'flex', gap: 10 }}>
+              {['husband', 'wife'].map((r) => (
+                <button key={r} type="button" aria-pressed={role === r} onClick={() => setRole(r)}
+                  style={{ flex: 1, padding: '13px 10px', borderRadius: 12, fontSize: 17, textTransform: 'capitalize', border: `1px solid ${role === r ? 'var(--ink)' : '#CFC3AE'}`, background: role === r ? 'var(--ink)' : '#fff', color: role === r ? '#fff' : 'var(--ink)' }}>{r}</button>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        {error && <Notice tone="error">{error}</Notice>}
+        <button type="submit" disabled={!ready || busy} style={{ ...primary, opacity: !ready || busy ? 0.55 : 1 }}>{busy ? 'One moment…' : mode === 'start' ? 'Start' : 'Join my spouse'}</button>
+        {mode === 'start' && <p style={{ fontSize: 15, color: 'var(--muted)', textAlign: 'center' }}>You will get a code to send your spouse. You can begin Week 1 while you wait.</p>}
+      </form>
+      <p style={{ textAlign: 'center', marginTop: 18, fontSize: 15, color: 'var(--muted)' }}>Signed in as {email} · <button type="button" onClick={onSignOut} style={{ ...quiet, fontSize: 15, padding: 2 }}>Sign out</button></p>
+    </main>
+  )
+}
+
+// ── invite card (while the couple has one member) ──────────────────────────────────────────────
+function Invite({ code }) {
+  const [copied, setCopied] = useState(false)
+  const link = `${APP_URL}/?join=${code}`
+  const text = `Join me on Anchored Together, a weekly check-in for the two of us. Open ${link} and create your own account. Our code is ${code}.`
+  const share = async () => {
+    try { if (navigator.share) { await navigator.share({ title: 'Anchored Together', text }); return } } catch { return }
+    try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2500) } catch { /* shown below */ }
+  }
+  return (
+    <section style={{ ...card, borderColor: '#D9B8AC', textAlign: 'center' }} data-invite>
+      <div style={eyebrow}>Invite your spouse</div>
+      <div style={{ fontFamily: DISPLAY, fontSize: 34, letterSpacing: '0.3em', margin: '10px 0 6px', paddingLeft: '0.3em' }} aria-label={`Your code is ${code.split('').join(' ')}`}>{code}</div>
+      <p style={{ color: 'var(--muted)', fontSize: 16, marginBottom: 14 }}>They create their own account, then enter this code. The link fills it in for them.</p>
+      <button type="button" onClick={share} style={primary}>{copied ? 'Copied' : 'Send the invitation'}</button>
+    </section>
+  )
+}
+
+// ── a week's check-in ──────────────────────────────────────────────────────────────────────────
+const promptsFor = (week) => [{ key: 'week', label: 'This week', prompt: week.question, hint: '' }, ...RHYTHM]
+
+function CheckinForm({ ck, week, spouseName, spouseDone, onSave }) {
+  const draftKey = 'at_draft_' + ck.id
+  const [answers, setAnswers] = useState(() => {
+    let local = null
+    try { local = JSON.parse(localStorage.getItem(draftKey) || 'null') } catch { /* no draft */ }
+    return { ...(ck.mine?.answers || {}), ...(local || {}) }
+  })
+  const [status, setStatus] = useState('')
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const timer = useRef(null)
+  const latest = useRef(answers)
+  latest.current = answers
+
+  // Typing is kept on this device at once and sent a moment after you stop, so nothing is lost if the app closes.
+  const change = (key, value) => {
+    const next = { ...latest.current, [key]: value }
+    setAnswers(next)
+    try { localStorage.setItem(draftKey, JSON.stringify(next)) } catch { /* private mode */ }
+    setStatus('Saving…')
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      onSave(next, false).then((ok) => setStatus(ok ? 'Draft saved' : 'Saved on this device'))
+    }, 900)
+  }
+  useEffect(() => () => clearTimeout(timer.current), [])
+
+  const prompts = promptsFor(week)
+  const filled = prompts.filter((p) => has(answers[p.key])).length
+  const finish = async () => {
+    clearTimeout(timer.current); setBusy(true); setError('')
+    const ok = await onSave(latest.current, true)
+    setBusy(false)
+    if (ok) { try { localStorage.removeItem(draftKey) } catch { /* private mode */ } }
+    else { setError('That did not go through. Your answers are still here; try again.'); setConfirming(false) }
+  }
+
+  return (
+    <div style={{ display: 'grid', gap: 14 }} data-checkin-form>
+      {spouseDone && <Notice>{spouseName} has finished. Finish yours to open both.</Notice>}
+      <p style={{ color: 'var(--muted)', fontSize: 16 }}>Answer on your own. {spouseName} can't see any of this until you have both finished.</p>
+      {prompts.map((p, i) => (
+        <label key={p.key} style={{ ...card, display: 'grid', gap: 8 }}>
+          <span style={eyebrow}>{i === 0 ? 'This week’s question' : p.label}</span>
+          <span style={{ fontSize: 19, lineHeight: 1.45 }}>{p.prompt}</span>
+          {p.hint && <span style={{ fontSize: 15, color: 'var(--muted)', fontStyle: 'italic' }}>{p.hint}</span>}
+          <textarea value={answers[p.key] || ''} onChange={(e) => change(p.key, e.target.value)} rows={3} maxLength={3000} aria-label={p.prompt} style={{ ...field, resize: 'vertical', minHeight: 88 }} />
+        </label>
+      ))}
+      <div role="status" style={{ fontSize: 15, color: 'var(--muted)', textAlign: 'center', minHeight: 22 }}>{status}</div>
+      {error && <Notice tone="error">{error}</Notice>}
+      {!confirming ? (
+        <button type="button" disabled={filled === 0} onClick={() => setConfirming(true)} style={{ ...primary, opacity: filled === 0 ? 0.55 : 1 }}>Finish my check-in</button>
+      ) : (
+        <div style={{ ...card, borderColor: '#D9B8AC', display: 'grid', gap: 12 }} data-confirm>
+          <div style={{ fontSize: 18 }}>{filled < prompts.length ? `You answered ${filled} of ${prompts.length}. ` : ''}Once you finish, your answers are sealed and can't be changed.</div>
+          <button type="button" disabled={busy} onClick={finish} style={primary}>{busy ? 'Sealing…' : 'Seal my answers'}</button>
+          <button type="button" disabled={busy} onClick={() => setConfirming(false)} style={secondary}>Keep writing</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Answers({ ck, week, myName, spouseName, both }) {
+  const mine = ck.mine?.answers || {}
+  const theirs = both ? (ck.spouse?.answers || {}) : null
+  const line = (who, text, tint) => (
+    <div style={{ borderLeft: `3px solid ${tint}`, paddingLeft: 12 }}>
+      <div style={{ fontSize: 13.5, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--muted)' }}>{who}</div>
+      <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: has(text) ? 'var(--ink)' : 'var(--muted)', fontStyle: has(text) ? 'normal' : 'italic' }}>{has(text) ? text : 'Left blank'}</div>
+    </div>
+  )
+  return (
+    <div style={{ display: 'grid', gap: 12 }} data-answers={both ? 'both' : 'mine'}>
+      {promptsFor(week).map((p, i) => (
+        <section key={p.key} style={{ ...card, display: 'grid', gap: 12 }}>
+          <div>
+            <div style={eyebrow}>{i === 0 ? 'This week’s question' : p.label}</div>
+            <div style={{ fontSize: 18, lineHeight: 1.45, marginTop: 4 }}>{p.prompt}</div>
+          </div>
+          {line(theirs ? myName : 'You', mine[p.key], 'var(--gold)')}
+          {theirs && line(spouseName, theirs[p.key], 'var(--clay)')}
+        </section>
+      ))}
+    </div>
+  )
+}
+
+function WeekView({ ck, state, act, busy, error, onUnlock, isCurrent }) {
+  const week = weekOf(ck.week), season = seasonOf(ck.week)
+  const me = state.couple.members.find((m) => m.me), spouse = state.couple.members.find((m) => !m.me)
+  const spouseName = spouse?.name || 'Your spouse'
+  const mineDone = !!ck.mine?.submitted_at, spouseDone = !!ck.spouse?.submitted, both = mineDone && spouseDone
+  const old = Date.now() - new Date(ck.started_at).getTime() >= SIX_DAYS
+  const canNext = isCurrent && ck.week < 52 && (both || old)
+  const next = () => { if (!state.paid) onUnlock(); else act('at_start_week') }
+  const save = useCallback((answers, submit) => act('at_save_answers', { p_checkin: ck.id, p_answers: answers, p_submit: submit }, { quiet: !submit }), [act, ck.id])
+  return (
+    <div style={{ display: 'grid', gap: 16 }} className="fu" data-week={ck.week}>
+      <header>
+        <div style={eyebrow}>Week {ck.week} of 52 · {season.name}</div>
+        <h1 style={{ ...h2, fontSize: 28, marginTop: 4 }}>{week.theme}</h1>
+      </header>
+      <Verse week={week} />
+      <p style={{ fontSize: 19, lineHeight: 1.6 }}>{week.thought}</p>
+
+      {!mineDone && <CheckinForm key={ck.id} ck={ck} week={week} spouseName={spouseName} spouseDone={spouseDone} onSave={save} />}
+
+      {mineDone && !both && (
+        <>
+          <Notice>{spouse ? `Sealed. Your answers open when ${spouseName} finishes.` : 'Sealed. Your answers open when your spouse joins and finishes theirs.'}</Notice>
+          <details>
+            <summary style={{ ...quiet, display: 'inline-block' }}>Read what I wrote</summary>
+            <div style={{ marginTop: 12 }}><Answers ck={ck} week={week} myName={me.name} spouseName={spouseName} both={false} /></div>
+          </details>
+        </>
+      )}
+
+      {both && (
+        <>
+          <Notice>Both of you have finished. Sit down together and read these out loud.</Notice>
+          <Answers ck={ck} week={week} myName={me.name} spouseName={spouseName} both />
+          <section style={{ ...card, background: 'var(--wash)', borderColor: '#E6D9C2' }}>
+            <div style={eyebrow}>This week, together</div>
+            <p style={{ fontSize: 19, marginTop: 6 }}>{week.step}</p>
+            <p style={{ fontSize: 16, color: 'var(--muted)', marginTop: 10 }}>Then pray for what each of you asked. Out loud, even if it is short.</p>
+          </section>
+        </>
+      )}
+
+      {error && <Notice tone="error">{error}</Notice>}
+      {canNext && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <button type="button" disabled={busy} onClick={next} style={both ? primary : secondary} data-next-week>
+            {state.paid ? `Open Week ${ck.week + 1}: ${weekOf(ck.week + 1).theme}` : `Unlock Week ${ck.week + 1} and the rest of the year`}
+          </button>
+          {!both && <p style={{ fontSize: 15, color: 'var(--muted)', textAlign: 'center' }}>This week has been open six days. You can move on and come back to it.</p>}
+          {!state.paid && <p style={{ fontSize: 15, color: 'var(--muted)', textAlign: 'center' }}>$49.99 once. One purchase unlocks both of you.</p>}
+        </div>
+      )}
+      {isCurrent && ck.week === 52 && both && <Notice>You finished the year. Read back through your weeks, and thank God for what He has done.</Notice>}
+    </div>
+  )
+}
+
+function WeekTab({ state, act, busy, error, onUnlock }) {
+  const list = state.checkins
+  const current = list[list.length - 1] || null
+  const [openId, setOpenId] = useState(null)
+  const shown = (openId && list.find((c) => c.id === openId)) || current
+  const alone = state.couple.members.length < 2
+  const me = state.couple.members.find((m) => m.me), spouse = state.couple.members.find((m) => !m.me)
+
+  return (
+    <div style={{ display: 'grid', gap: 18 }}>
+      <div style={{ ...eyebrow, color: 'var(--muted)', textAlign: 'center' }}>{spouse ? `${me.name} & ${spouse.name}` : me.name}</div>
+      {alone && <Invite code={state.couple.code} />}
+
+      {!current && (
+        <section style={{ display: 'grid', gap: 16 }} className="fu" data-start>
+          <header>
+            <div style={eyebrow}>Week 1 of 52 · Foundation</div>
+            <h1 style={{ ...h2, fontSize: 28, marginTop: 4 }}>{WEEKS[0].theme}</h1>
+          </header>
+          <Verse week={WEEKS[0]} />
+          <p style={{ fontSize: 19, lineHeight: 1.6 }}>Once a week you each answer six short prompts on your own. Nobody sees the other's answers until both are in. Then you open them together.</p>
+          {error && <Notice tone="error">{error}</Notice>}
+          <button type="button" disabled={busy} onClick={() => act('at_start_week')} style={primary}>{busy ? 'Opening…' : 'Begin Week 1'}</button>
+        </section>
+      )}
+
+      {shown && shown !== current && <button type="button" onClick={() => setOpenId(null)} style={{ ...quiet, justifySelf: 'start' }}>← Back to this week</button>}
+      {shown && <WeekView key={shown.id} ck={shown} state={state} act={act} busy={busy} error={error} onUnlock={onUnlock} isCurrent={shown === current} />}
+
+      {list.length > 1 && (
+        <details style={{ ...card, padding: 0 }} data-past>
+          <summary style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ flex: 1, fontSize: 18 }}>Your weeks</span>
+            <span style={{ color: 'var(--muted)', fontSize: 15 }}>{list.length} so far</span>
+          </summary>
+          <ul style={{ listStyle: 'none', borderTop: '1px solid var(--line)' }}>
+            {list.slice().reverse().map((c) => {
+              const done = !!c.mine?.submitted_at && !!c.spouse?.submitted
+              return (
+                <li key={c.id} style={{ borderBottom: '1px solid var(--line)' }}>
+                  <button type="button" onClick={() => { setOpenId(c.id); try { window.scrollTo(0, 0) } catch { /* not a browser */ } }}
+                    style={{ width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '13px 18px', display: 'flex', gap: 10, alignItems: 'center' }}>
+                    <span style={{ flex: 1 }}><span style={{ color: 'var(--muted)' }}>Week {c.week}</span> · {weekOf(c.week).theme}</span>
+                    <span style={{ fontSize: 14, color: done ? 'var(--sage)' : 'var(--muted)' }}>{done ? 'Opened' : c.mine?.submitted_at ? 'Waiting' : 'Open'}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}
+
+// ── shared lists: prayer, thank-you notes, date ideas ──────────────────────────────────────────
+const LISTS = {
+  prayer: { title: 'Prayer', lead: 'What you are asking God for, together.', placeholder: 'Add a prayer request', add: 'Add request', empty: 'Nothing here yet. Add the first thing you want your spouse praying about.', done: 'Answered', doneCta: 'Mark answered', undo: 'Not yet answered', doneHead: 'Answered prayers', notePrompt: 'How did God answer? (optional)' },
+  thanks: { title: 'Thank-You Notes', lead: 'Small thanks, said while you remember them.', placeholder: 'Thank your spouse for something', add: 'Leave note', empty: 'No notes yet. Thank your spouse for one ordinary thing today.' },
+  date: { title: 'Date Ideas', lead: 'A running list, so "what do you want to do?" has an answer.', placeholder: 'Add a date idea', add: 'Add idea', empty: 'No ideas yet. Add one, or tap for a suggestion.', done: 'Done', doneCta: 'We did this', undo: 'Do it again', doneHead: 'Dates you have had', notePrompt: 'A line to remember it by (optional)' },
+}
+
+function Item({ it, kind, spouseName, act, busy }) {
+  const L = LISTS[kind]
+  const [marking, setMarking] = useState(false)
+  const [note, setNote] = useState('')
+  const [removing, setRemoving] = useState(false)
+  const small = { background: 'none', border: '1px solid var(--line)', borderRadius: 10, padding: '7px 12px', fontSize: 15, color: 'var(--ink)' }
+  return (
+    <li style={{ ...card, display: 'grid', gap: 10, opacity: it.done_at ? 0.92 : 1 }} data-item={kind}>
+      <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 18 }}>{it.body}</div>
+      {it.done_at && <div style={{ color: 'var(--sage)', fontSize: 16 }}>✓ {L.done} {dateText(it.done_at)}{it.done_note ? `: ${it.done_note}` : ''}</div>}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <span style={{ flex: 1, minWidth: 90, fontSize: 14.5, color: 'var(--muted)' }}>{it.by_me ? 'You' : spouseName} · {dateText(it.created_at)}</span>
+        {L.doneCta && !it.done_at && !marking && <button type="button" onClick={() => setMarking(true)} style={small}>{L.doneCta}</button>}
+        {L.doneCta && it.done_at && <button type="button" disabled={busy} onClick={() => act('at_update_item', { p_id: it.id, p_done: false })} style={small}>{L.undo}</button>}
+        {it.by_me && !removing && <button type="button" aria-label="Delete this entry" onClick={() => setRemoving(true)} style={{ ...small, color: 'var(--muted)' }}>Delete</button>}
+      </div>
+      {marking && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={L.notePrompt} maxLength={1000} aria-label={L.notePrompt} style={field} />
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" disabled={busy} onClick={() => act('at_update_item', { p_id: it.id, p_done: true, p_done_note: note }).then(() => setMarking(false))} style={{ ...small, background: 'var(--sage)', color: '#fff', borderColor: 'var(--sage)' }}>{L.doneCta}</button>
+            <button type="button" onClick={() => setMarking(false)} style={small}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {removing && (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span style={{ flex: 1, fontSize: 16 }}>Delete this for both of you?</span>
+          <button type="button" disabled={busy} onClick={() => act('at_delete_item', { p_id: it.id })} style={{ ...small, background: 'var(--clay)', color: '#fff', borderColor: 'var(--clay)' }}>Delete</button>
+          <button type="button" onClick={() => setRemoving(false)} style={small}>Keep</button>
+        </div>
+      )}
+    </li>
+  )
+}
+
+function ListTab({ kind, state, act, busy, error }) {
+  const L = LISTS[kind]
+  const [text, setText] = useState('')
+  const spouse = state.couple.members.find((m) => !m.me)
+  const spouseName = spouse?.name || 'Your spouse'
+  const items = state.items.filter((i) => i.kind === kind)
+  const open = items.filter((i) => !i.done_at), done = items.filter((i) => i.done_at)
+  const add = (e) => { e.preventDefault(); if (!has(text)) return; act('at_add_item', { p_kind: kind, p_body: text }).then((ok) => { if (ok) setText('') }) }
+  const suggest = () => setText(DATE_IDEAS[Math.floor(Math.random() * DATE_IDEAS.length)])
+  return (
+    <div style={{ display: 'grid', gap: 16 }} className="fu" data-list={kind}>
+      <header>
+        <h1 style={{ ...h2, fontSize: 26 }}>{L.title}</h1>
+        <p style={{ color: 'var(--muted)', marginTop: 4 }}>{L.lead}</p>
+      </header>
+      <form onSubmit={add} style={{ ...card, display: 'grid', gap: 10 }}>
+        <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={2000} placeholder={L.placeholder} aria-label={L.placeholder} style={{ ...field, resize: 'vertical' }} />
+        <div style={{ display: 'flex', gap: 10 }}>
+          {kind === 'date' && <button type="button" onClick={suggest} style={{ ...secondary, flex: 1, padding: '12px 10px', fontSize: 15 }}>Suggest one</button>}
+          <button type="submit" disabled={!has(text) || busy} style={{ ...primary, flex: 1, padding: '12px 10px', fontSize: 15, opacity: !has(text) || busy ? 0.55 : 1 }}>{L.add}</button>
+        </div>
+        {spouse && <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>{spouseName} is notified that you added something, not what it says.</p>}
+      </form>
+      {error && <Notice tone="error">{error}</Notice>}
+      {items.length === 0 && <p style={{ color: 'var(--muted)', textAlign: 'center', padding: '18px 8px' }}>{L.empty}</p>}
+      <ul style={{ listStyle: 'none', display: 'grid', gap: 10 }}>
+        {open.map((it) => <Item key={it.id} it={it} kind={kind} spouseName={spouseName} act={act} busy={busy} />)}
+      </ul>
+      {done.length > 0 && (
+        <details data-done>
+          <summary style={{ ...card, display: 'flex', alignItems: 'center' }}>
+            <span style={{ flex: 1, fontSize: 18 }}>{L.doneHead}</span><span style={{ color: 'var(--sage)' }}>{done.length}</span>
+          </summary>
+          <ul style={{ listStyle: 'none', display: 'grid', gap: 10, marginTop: 10 }}>
+            {done.map((it) => <Item key={it.id} it={it} kind={kind} spouseName={spouseName} act={act} busy={busy} />)}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}
+
+// ── More: the couple, notifications, access, account ───────────────────────────────────────────
+function Section({ title, children }) {
+  return (
+    <section>
+      <div style={{ ...eyebrow, color: 'var(--muted)', margin: '0 2px 8px' }}>{title}</div>
+      <div style={card}>{children}</div>
+    </section>
+  )
+}
+
+function MoreTab({ state, act, busy, error, onUnlock, onSignOut }) {
+  const me = state.couple.members.find((m) => m.me), spouse = state.couple.members.find((m) => !m.me)
+  const [name, setName] = useState(me.name)
+  const [leaving, setLeaving] = useState(false)
+  const theme = { text: 'var(--ink)', muted: 'var(--muted)', card: 'var(--card)', border: 'var(--line)', danger: '#8F3A26', dangerF: 'rgba(168,80,58,0.08)', dangerB: 'rgba(168,80,58,0.4)', dark: false }
+  return (
+    <div style={{ display: 'grid', gap: 22 }} className="fu" data-more>
+      <h1 style={{ ...h2, fontSize: 26 }}>More</h1>
+      {error && <Notice tone="error">{error}</Notice>}
+
+      <Section title="The two of you">
+        <div style={{ display: 'grid', gap: 14 }}>
+          <div style={{ fontSize: 18 }}>{spouse ? `${me.name} & ${spouse.name}` : `${me.name} (waiting for your spouse to join)`}</div>
+          {!spouse && <div style={{ fontSize: 16, color: 'var(--muted)' }}>Your code: <strong style={{ fontFamily: DISPLAY, letterSpacing: '0.2em', color: 'var(--ink)' }}>{state.couple.code}</strong></div>}
+          <label style={{ display: 'grid', gap: 6 }}>
+            <span style={{ fontSize: 16, color: 'var(--muted)' }}>Your first name</span>
+            <span style={{ display: 'flex', gap: 8 }}>
+              <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} style={{ ...field, flex: 1 }} />
+              <button type="button" disabled={busy || !has(name) || name.trim() === me.name} onClick={() => act('at_set', { p_name: name })} style={{ background: 'var(--ink)', color: '#fff', border: 'none', borderRadius: 12, padding: '0 16px', fontSize: 16, opacity: !has(name) || name.trim() === me.name ? 0.45 : 1 }}>Save</button>
+            </span>
+          </label>
+          <label style={{ display: 'grid', gap: 6 }}>
+            <span style={{ fontSize: 16, color: 'var(--muted)' }}>Check-in day (for both of you)</span>
+            <select value={state.couple.checkin_day} onChange={(e) => act('at_set', { p_checkin_day: Number(e.target.value) })} style={field} aria-label="Check-in day">
+              {DAYS.map((d, i) => <option key={d} value={i}>{d}</option>)}
+            </select>
+          </label>
+        </div>
+      </Section>
+
+      <Section title="Notifications"><NotifySettings supabase={supabase} dayName={DAYS[state.couple.checkin_day]} /></Section>
+
+      <Section title="Access">
+        {state.paid ? (
+          <div style={{ fontSize: 17 }}>✓ All 52 weeks are unlocked for both of you.</div>
+        ) : (
+          <div style={{ display: 'grid', gap: 12 }}>
+            <div style={{ fontSize: 17 }}>Week 1 and the shared lists are free. All 52 weeks are $49.99 once, for both of you.</div>
+            <button type="button" onClick={onUnlock} style={primary}>Get Lifetime Access</button>
+          </div>
+        )}
+      </Section>
+
+      <ScriptureCredits notices={['BSB']} theme={theme} />
+      <AccountPrivacy supabase={supabase} theme={theme}
+        deletes={"This permanently deletes your Elora Radiance account and everything saved in it, in every app: Anchored Together, Anchored Steps Year 1 and Year 2, Armed & Anchored, and The Red Letters. In Anchored Together your check-in answers are removed; what you added to the shared lists stays for your spouse. It can't be undone."} />
+
+      <Section title="More from Elora Radiance">
+        <ul style={{ listStyle: 'none', display: 'grid', gap: 10 }}>
+          {[['Anchored Steps', 'A 52-week guided Scripture journal.', 'https://eloraradiance.com/anchored-steps'], ['Armed & Anchored', 'Spiritual warfare training: 26 weapons of the believer.', 'https://eloraradiance.com/armed-anchored'], ['Anchored Verse', 'Scripture for what you are feeling right now. Free.', 'https://verse.eloraradiance.com']].map(([n, d, u]) => (
+            <li key={n}><a href={u} target="_blank" rel="noopener" style={{ color: 'var(--ink)', textDecoration: 'none', display: 'block' }}><strong style={{ fontWeight: 600 }}>{n}</strong><br /><span style={{ color: 'var(--muted)', fontSize: 16 }}>{d}</span></a></li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section title="This account">
+        <div style={{ display: 'grid', gap: 12 }}>
+          <div style={{ fontSize: 16, color: 'var(--muted)', overflowWrap: 'anywhere' }}>Signed in as {state.user.email}</div>
+          <button type="button" onClick={onSignOut} style={secondary}>Sign out</button>
+          {!leaving ? <button type="button" onClick={() => setLeaving(true)} style={{ ...quiet, color: 'var(--muted)', fontSize: 15 }}>Leave this couple</button> : (
+            <div style={{ display: 'grid', gap: 10 }} data-leave>
+              <div style={{ fontSize: 16 }}>Leaving removes your check-in answers and disconnects you from {spouse ? spouse.name : 'this couple'}. Use this only if you joined the wrong code.</div>
+              <button type="button" disabled={busy} onClick={() => act('at_leave')} style={{ ...primary, background: '#8F3A26', borderColor: '#8F3A26' }}>Leave</button>
+              <button type="button" onClick={() => setLeaving(false)} style={secondary}>Stay</button>
+            </div>
+          )}
+        </div>
+      </Section>
+      <p style={{ textAlign: 'center', fontSize: 14, color: 'var(--muted)' }}>© 2026 Elora Radiance Co. LLC</p>
+    </div>
+  )
+}
+
+// ── the app ────────────────────────────────────────────────────────────────────────────────────
+const TABS = [
+  { id: 'week', label: 'Week', icon: 'M4 5h16v15H4zM4 9h16M8 3v4M16 3v4' },
+  { id: 'prayer', label: 'Prayer', icon: 'M12 3v18M7 8h10' },
+  { id: 'thanks', label: 'Notes', icon: 'M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.5C19 15.6 12 20 12 20z' },
+  { id: 'date', label: 'Dates', icon: 'M12 3l2.6 5.6 6 .8-4.4 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.4 9.4l6-.8z' },
+  { id: 'more', label: 'More', icon: 'M5 12h.01M12 12h.01M19 12h.01' },
+]
+
+export default function Together({ state, setState, reload, onUnlock, onSignOut, inviteCode }) {
+  const [tab, setTab] = useState('week')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  // One place for every change. Resolves true when it went through. `quiet` saves (drafts) show no spinner or error.
+  const act = useCallback(async (fn, args, opts = {}) => {
+    if (!opts.quiet) { setBusy(true); setError('') }
+    try {
+      const next = await call(fn, args)
+      if (next) setState(next)
+      return true
+    } catch (e) {
+      const msg = friendly(e.message)
+      if (msg === 'locked') onUnlock()
+      else if (!opts.quiet) setError(msg)
+      return false
+    } finally {
+      if (!opts.quiet) setBusy(false)
+    }
+  }, [setState, onUnlock])
+
+  // Your spouse changes things too: look again when the app comes back to the front, and every minute while open.
+  useEffect(() => {
+    const look = () => { if (document.visibilityState === 'visible') reload() }
+    document.addEventListener('visibilitychange', look)
+    window.addEventListener('focus', look)
+    const t = setInterval(look, 60000)
+    return () => { document.removeEventListener('visibilitychange', look); window.removeEventListener('focus', look); clearInterval(t) }
+  }, [reload])
+
+  const go = (id) => { setTab(id); setError(''); try { window.scrollTo(0, 0) } catch { /* not a browser */ } }
+
+  if (!state.couple) return <Setup act={act} busy={busy} error={error} inviteCode={inviteCode} email={state.user.email} onSignOut={onSignOut} />
+
+  const shared = { state, act, busy, error }
+  return (
+    <div style={{ minHeight: '100vh' }}>
+      <main style={{ maxWidth: 620, margin: '0 auto', padding: 'calc(var(--safe-top) + 22px) 18px calc(env(safe-area-inset-bottom, 0px) + 104px)' }}>
+        {tab === 'week' && <WeekTab {...shared} onUnlock={onUnlock} />}
+        {(tab === 'prayer' || tab === 'thanks' || tab === 'date') && <ListTab key={tab} kind={tab} {...shared} />}
+        {tab === 'more' && <MoreTab {...shared} onUnlock={onUnlock} onSignOut={onSignOut} />}
+      </main>
+      <nav aria-label="Sections" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, background: 'rgba(251,247,240,0.96)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', borderTop: '1px solid var(--line)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', zIndex: 20 }}>
+        <div style={{ maxWidth: 620, margin: '0 auto', display: 'flex' }}>
+          {TABS.map((t) => (
+            <button key={t.id} type="button" onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}
+              style={{ flex: 1, background: 'none', border: 'none', padding: '9px 2px 8px', display: 'grid', justifyItems: 'center', gap: 2, color: tab === t.id ? 'var(--clay-d)' : 'var(--muted)', minHeight: 56 }}>
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={tab === t.id ? 2.1 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
+              <span style={{ fontSize: 12.5, fontFamily: DISPLAY, letterSpacing: '0.06em' }}>{t.label}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
+    </div>
+  )
+}

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1.0, viewport-fit=cover"/>
+    <title>Anchored Together — A Weekly Check-In for Married Couples</title>
+    <meta name="description" content="A weekly check-in for Christian married couples. Answer on your own, open your answers together, pray for each other, and stay close. By Elora Radiance Co."/>
+    <link rel="apple-touch-icon" href="/icon.png"/>
+    <link rel="icon" type="image/png" href="/icon-192.png"/>
+    <link rel="manifest" href="/manifest.json"/>
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+    <meta name="mobile-web-app-capable" content="yes"/>
+    <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+    <meta name="apple-mobile-web-app-title" content="Together"/>
+    <meta name="theme-color" content="#FBF7F0"/>
+    <meta property="og:type" content="website"/>
+    <meta property="og:site_name" content="Elora Radiance Co."/>
+    <meta property="og:title" content="Anchored Together — A Weekly Check-In for Married Couples"/>
+    <meta property="og:description" content="Answer on your own, open your answers together, pray for each other, and stay close. Week 1 is free."/>
+    <meta property="og:url" content="https://together.eloraradiance.com/"/>
+    <meta property="og:image" content="https://together.eloraradiance.com/icon-512.png"/>
+    <meta name="twitter:card" content="summary"/>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet"/>
+    <style>
+      :root{--bg:#FBF7F0;--ink:#22303F;--muted:#5E6B78;--clay:#A8503A;--clay-d:#8F4230;--gold:#8A6A2F;--line:#E3D8C5;--card:#FFFFFF;--sage:#3F6B52;--wash:#F4ECDF;
+        --top-band:0px;--safe-top:env(safe-area-inset-top,0px)}
+      .ipad-app{--top-band:32px;--safe-top:calc(env(safe-area-inset-top,0px) + 32px)}
+      *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+      html,body,#root{min-height:100%}
+      body{background:var(--bg);color:var(--ink);font-family:"EB Garamond",Georgia,serif;font-size:18px;line-height:1.55;overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+      button,input,select,textarea{font-family:inherit;color:inherit}
+      button{cursor:pointer}
+      textarea,input,select{font-size:17px}
+      textarea:focus,input:focus,select:focus{outline:2px solid rgba(168,80,58,.45);outline-offset:1px}
+      button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+      @keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.fu{animation:fu .3s ease both}
+      @media (prefers-reduced-motion:reduce){.fu{animation:none}}
+      details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
+    </style>
+    <script>
+      // iPad Home Screen app: keep headers below the system band (same rule as the other Elora Radiance apps).
+      (function(){try{var s=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;var p=/iPad/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);if(s&&p)document.documentElement.classList.add('ipad-app')}catch(e){}})();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
