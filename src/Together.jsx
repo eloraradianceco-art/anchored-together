@@ -291,17 +291,91 @@ function WeekView({ ck, state, act, busy, error, onUnlock, isCurrent }) {
   )
 }
 
+// Contents: all 52 weeks by season, with where the two of you are. A week you have started opens from here.
+function Contents({ state, onOpen, onClose, onUnlock }) {
+  const byWeek = new Map(state.checkins.map((c) => [c.week, c]))
+  const last = state.checkins[state.checkins.length - 1]
+  const nextWeek = last ? last.week + 1 : 1
+  const opened = state.checkins.filter((c) => c.mine?.submitted_at && c.spouse?.submitted).length
+  const statusOf = (n) => {
+    const c = byWeek.get(n)
+    if (c) {
+      if (c.mine?.submitted_at && c.spouse?.submitted) return { text: 'Opened together', color: 'var(--sage)' }
+      if (c.mine?.submitted_at) return { text: 'Waiting on your spouse', color: 'var(--gold)' }
+      return { text: 'Yours to finish', color: 'var(--clay-d)' }
+    }
+    if (n > 1 && !state.paid) return { text: 'Locked', color: 'var(--muted)' }
+    if (n === nextWeek) return { text: 'Next', color: 'var(--muted)' }
+    return null
+  }
+  return (
+    <div style={{ display: 'grid', gap: 18 }} className="fu" data-contents>
+      <button type="button" onClick={onClose} style={{ ...quiet, justifySelf: 'start' }}>← Back to this week</button>
+      <header>
+        <h1 style={{ ...h2, fontSize: 26 }}>Contents</h1>
+        <p style={{ color: 'var(--muted)', marginTop: 4 }}>52 weeks in four seasons. {opened === 0 ? 'Your first week is waiting.' : `${opened} of 52 opened together.`}</p>
+      </header>
+      {SEASONS.map((season) => (
+        <section key={season.name} data-season={season.name}>
+          <div style={{ margin: '0 2px 8px' }}>
+            <div style={eyebrow}>{season.name} · Weeks {season.from}–{season.to}</div>
+            <div style={{ color: 'var(--muted)', fontSize: 16 }}>{season.line}</div>
+          </div>
+          <ol style={{ ...card, padding: 0, listStyle: 'none', overflow: 'hidden' }}>
+            {WEEKS.filter((w) => w.n >= season.from && w.n <= season.to).map((w, i) => {
+              const c = byWeek.get(w.n), st = statusOf(w.n)
+              const inner = (
+                <>
+                  <span style={{ width: 30, flexShrink: 0, fontFamily: DISPLAY, color: 'var(--gold)', fontSize: 15, paddingTop: 2 }}>{w.n}</span>
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ display: 'block', fontSize: 18, color: c ? 'var(--ink)' : '#4A5866' }}>{w.theme}</span>
+                    <span style={{ display: 'block', fontSize: 14.5, color: 'var(--muted)' }}>{w.ref.replace(/[ab]$/, '')}{st ? <span style={{ color: st.color }}> · {st.text}</span> : null}</span>
+                  </span>
+                  {c && <span aria-hidden="true" style={{ color: 'var(--muted)', alignSelf: 'center' }}>›</span>}
+                </>
+              )
+              const row = { display: 'flex', gap: 8, width: '100%', textAlign: 'left', padding: '12px 16px', background: 'none', border: 'none' }
+              return (
+                <li key={w.n} style={{ borderTop: i ? '1px solid var(--line)' : 'none' }} data-week-row={w.n}>
+                  {c ? <button type="button" onClick={() => onOpen(c.id)} style={row}>{inner}</button> : <div style={row}>{inner}</div>}
+                </li>
+              )
+            })}
+          </ol>
+        </section>
+      ))}
+      {!state.paid && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <button type="button" onClick={onUnlock} style={primary}>Unlock all 52 weeks</button>
+          <p style={{ fontSize: 15, color: 'var(--muted)', textAlign: 'center' }}>Week 1 is free. $49.99 once unlocks the rest for both of you.</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
 function WeekTab({ state, act, busy, error, onUnlock }) {
   const list = state.checkins
   const current = list[list.length - 1] || null
   const [openId, setOpenId] = useState(null)
+  const [contents, setContents] = useState(false)
+  const top = () => { try { window.scrollTo(0, 0) } catch { /* not a browser */ } }
   const shown = (openId && list.find((c) => c.id === openId)) || current
   const alone = state.couple.members.length < 2
   const me = state.couple.members.find((m) => m.me), spouse = state.couple.members.find((m) => !m.me)
 
+  if (contents) return <Contents state={state} onUnlock={onUnlock} onClose={() => { setContents(false); top() }} onOpen={(id) => { setOpenId(id); setContents(false); top() }} />
+
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <div style={{ ...eyebrow, color: 'var(--muted)', textAlign: 'center' }}>{spouse ? `${me.name} & ${spouse.name}` : me.name}</div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ ...eyebrow, color: 'var(--muted)', flex: 1, minWidth: 0 }}>{spouse ? `${me.name} & ${spouse.name}` : me.name}</div>
+        <button type="button" onClick={() => { setContents(true); top() }} data-open-contents
+          style={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 999, padding: '7px 14px', fontSize: 15, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: 7 }}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg>
+          Contents
+        </button>
+      </div>
       {alone && <Invite code={state.couple.code} />}
 
       {!current && (
@@ -320,28 +394,6 @@ function WeekTab({ state, act, busy, error, onUnlock }) {
       {shown && shown !== current && <button type="button" onClick={() => setOpenId(null)} style={{ ...quiet, justifySelf: 'start' }}>← Back to this week</button>}
       {shown && <WeekView key={shown.id} ck={shown} state={state} act={act} busy={busy} error={error} onUnlock={onUnlock} isCurrent={shown === current} />}
 
-      {list.length > 1 && (
-        <details style={{ ...card, padding: 0 }} data-past>
-          <summary style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', gap: 10 }}>
-            <span style={{ flex: 1, fontSize: 18 }}>Your weeks</span>
-            <span style={{ color: 'var(--muted)', fontSize: 15 }}>{list.length} so far</span>
-          </summary>
-          <ul style={{ listStyle: 'none', borderTop: '1px solid var(--line)' }}>
-            {list.slice().reverse().map((c) => {
-              const done = !!c.mine?.submitted_at && !!c.spouse?.submitted
-              return (
-                <li key={c.id} style={{ borderBottom: '1px solid var(--line)' }}>
-                  <button type="button" onClick={() => { setOpenId(c.id); try { window.scrollTo(0, 0) } catch { /* not a browser */ } }}
-                    style={{ width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '13px 18px', display: 'flex', gap: 10, alignItems: 'center' }}>
-                    <span style={{ flex: 1 }}><span style={{ color: 'var(--muted)' }}>Week {c.week}</span> · {weekOf(c.week).theme}</span>
-                    <span style={{ fontSize: 14, color: done ? 'var(--sage)' : 'var(--muted)' }}>{done ? 'Opened' : c.mine?.submitted_at ? 'Waiting' : 'Open'}</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </details>
-      )}
     </div>
   )
 }
