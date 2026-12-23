@@ -11,7 +11,7 @@ export const BRAND = {
   groups: [
     { title: 'Each week', items: ['One Scripture, a reflection and a question for your marriage', 'Five prompts: thank you, close, missed, ahead, pray', 'One small step to take together'] },
     { title: 'Honest', items: ['Answer on your own, with no one watching', 'Answers stay sealed until you have both finished', 'Open them together and talk'] },
-    { title: 'All week', items: ['A shared prayer list, with answers marked', 'Thank-you notes and date ideas', 'Your spouse is notified when you add something'] },
+    { title: 'All week', items: ['A shared prayer list, with answers marked', 'Thank-you notes, date ideas and a shared calendar of important dates', 'Your spouse is notified when you add something'] },
   ],
   price: '$49.99 once, for both of you',
   priceNote: 'No subscription. One purchase unlocks your spouse too.',
@@ -20,7 +20,7 @@ export const BRAND = {
   offerName: 'Anchored Together · All 52 Weeks',
   fine: '',
   freeCta: 'Start Week 1 Free',
-  freeFine: 'Free account, no card. The whole first week, with the shared prayer list, notes and date ideas.',
+  freeFine: 'Free account, no card. The whole first week, with the shared prayer list, notes, date ideas and calendar.',
   signInPrompt: 'Already have an account?',
   signinSubtitle: 'Welcome back',
   signupSubtitle: 'Create your account',

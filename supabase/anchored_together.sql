@@ -419,3 +419,134 @@ create or replace function public.claim_due_push_reminders()
    where s.id = d.id and s.last_sent_on is distinct from d.remind_date
   returning s.id, s.user_id, s.app, s.endpoint, s.p256dh, s.auth, s.remind_time, s.timezone;
 $function$;
+
+-- ── important dates (2026-12-23) ─────────────────────────────────────────────────────────────
+-- A shared calendar of the days that matter to the couple: anniversary, birthdays, date nights, anything else.
+-- Either spouse can add, change or remove a date. Reminders go to both: a week before (yearly dates),
+-- the day before and the morning of.
+create table if not exists public.at_dates (
+  id uuid primary key default gen_random_uuid(),
+  couple_id uuid not null references public.at_couples(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 80),
+  kind text not null default 'other' check (kind in ('anniversary', 'birthday', 'date', 'other')),
+  on_date date not null,
+  yearly boolean not null default false,
+  note text check (note is null or char_length(note) <= 500),
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create index if not exists at_dates_couple_idx on public.at_dates (couple_id, on_date);
+create index if not exists at_dates_created_by_idx on public.at_dates (created_by);
+alter table public.at_dates enable row level security;
+revoke all on public.at_dates from anon, authenticated;
+
+-- The whole state now carries the couple's dates.
+create or replace function public.at_state_for(p_uid uuid) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare cid uuid := public.at_couple_of(p_uid); sp uuid := public.at_spouse_of(p_uid); em text;
+begin
+  select email into em from auth.users where id = p_uid;
+  return jsonb_build_object(
+    'user', jsonb_build_object('id', p_uid, 'email', em),
+    'paid', public.at_paid(p_uid),
+    'couple', (select jsonb_build_object('id', c.id, 'code', c.invite_code, 'checkin_day', c.checkin_day, 'created_at', c.created_at,
+                 'members', (select jsonb_agg(jsonb_build_object('name', m.name, 'role', m.role, 'me', m.user_id = p_uid) order by m.joined_at)
+                               from public.at_members m where m.couple_id = c.id))
+                 from public.at_couples c where c.id = cid),
+    'checkins', coalesce((select jsonb_agg(jsonb_build_object(
+                   'id', k.id, 'week', k.week, 'started_at', k.started_at,
+                   'mine', (select jsonb_build_object('answers', a.answers, 'submitted_at', a.submitted_at)
+                              from public.at_answers a where a.checkin_id = k.id and a.user_id = p_uid),
+                   'spouse', (select jsonb_build_object('submitted', s.submitted_at is not null, 'submitted_at', s.submitted_at,
+                                'answers', case when s.submitted_at is not null and exists (
+                                    select 1 from public.at_answers mine where mine.checkin_id = k.id and mine.user_id = p_uid and mine.submitted_at is not null)
+                                  then s.answers else null end)
+                              from public.at_answers s where s.checkin_id = k.id and s.user_id = sp)
+                 ) order by k.week) from public.at_checkins k where k.couple_id = cid), '[]'::jsonb),
+    'items', coalesce((select jsonb_agg(jsonb_build_object(
+                   'id', i.id, 'kind', i.kind, 'body', i.body, 'by_me', i.created_by = p_uid,
+                   'created_at', i.created_at, 'done_at', i.done_at, 'done_note', i.done_note) order by i.created_at desc)
+                 from public.at_items i where i.couple_id = cid), '[]'::jsonb),
+    'dates', coalesce((select jsonb_agg(jsonb_build_object(
+                   'id', d.id, 'title', d.title, 'kind', d.kind, 'on_date', d.on_date, 'yearly', d.yearly, 'note', d.note,
+                   'by_me', d.created_by = p_uid) order by d.on_date)
+                 from public.at_dates d where d.couple_id = cid), '[]'::jsonb));
+end $$;
+
+-- p_id null adds a date; otherwise changes that one. Either spouse may change any date.
+create or replace function public.at_save_date(p_id uuid, p_title text, p_on date, p_kind text default 'other', p_yearly boolean default false, p_note text default null) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); cid uuid; ttl text := btrim(coalesce(p_title, '')); nt text := nullif(left(btrim(coalesce(p_note, '')), 500), '');
+begin
+  if uid is null then raise exception 'not signed in'; end if;
+  cid := public.at_couple_of(uid);
+  if cid is null then raise exception 'not paired'; end if;
+  if ttl = '' then raise exception 'title required'; end if;
+  if p_on is null or p_on < date '1900-01-01' or p_on > date '2200-01-01' then raise exception 'date required'; end if;
+  if p_kind not in ('anniversary', 'birthday', 'date', 'other') then raise exception 'unknown kind'; end if;
+  if p_id is null then
+    if (select count(*) from public.at_dates where couple_id = cid) >= 300 then raise exception 'list full'; end if;
+    insert into public.at_dates (couple_id, title, kind, on_date, yearly, note, created_by)
+    values (cid, left(ttl, 80), p_kind, p_on, coalesce(p_yearly, false), nt, uid);
+    perform public.at_notify(public.at_spouse_of(uid), public.at_called(uid) || ' added an important date.', 'date');
+  else
+    update public.at_dates set title = left(ttl, 80), kind = p_kind, on_date = p_on, yearly = coalesce(p_yearly, false), note = nt
+     where id = p_id and couple_id = cid;
+    if not found then raise exception 'not found'; end if;
+  end if;
+  return public.at_state_for(uid);
+end $$;
+
+create or replace function public.at_delete_date(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); cid uuid;
+begin
+  if uid is null then raise exception 'not signed in'; end if;
+  cid := public.at_couple_of(uid);
+  delete from public.at_dates where id = p_id and couple_id = cid;
+  if not found then raise exception 'not found'; end if;
+  return public.at_state_for(uid);
+end $$;
+
+-- The next time a date falls on or after p_from (a yearly date comes round every year; Feb 29 falls on Feb 28
+-- in other years). A one-time date in the past has no next time.
+create or replace function public.at_next_occurrence(p_on date, p_yearly boolean, p_from date) returns date
+language sql immutable set search_path = '' as $$
+  select case
+    when not p_yearly then case when p_on >= p_from then p_on end
+    when p_on >= p_from then p_on
+    else (select min(d) from (values
+            ((p_on + make_interval(years => (extract(year from p_from) - extract(year from p_on))::int))::date),
+            ((p_on + make_interval(years => (extract(year from p_from) - extract(year from p_on))::int + 1))::date)) v(d)
+          where d >= p_from)
+  end;
+$$;
+
+-- Runs every hour. Each device hears at 8 in the morning its own time: today's dates, tomorrow's, and yearly
+-- dates one week out. These go to both spouses and name the date (it is their own shared calendar).
+create or replace function public.at_run_date_reminders() returns integer
+language plpgsql security definer set search_path = '' as $$
+declare items jsonb;
+begin
+  select jsonb_agg(jsonb_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth, 'app', 'at',
+           'title', 'Anchored Together', 'tag', 'date-' || d.id::text,
+           'body', case x.next - x.today when 0 then 'Today: ' when 1 then 'Tomorrow: ' else 'One week until ' end || left(d.title, 70)
+                   || case when x.next - x.today = 7 then '.' else '' end))
+    into items
+  from public.push_subscriptions s
+  join public.at_members m on m.user_id = s.user_id
+  join public.at_dates d on d.couple_id = m.couple_id
+  cross join lateral (select (now() at time zone s.timezone)::date as today,
+                             public.at_next_occurrence(d.on_date, d.yearly, (now() at time zone s.timezone)::date) as next) x
+  where s.app = 'at' and s.enabled
+    and extract(hour from (now() at time zone s.timezone))::int = 8
+    and (x.next - x.today in (0, 1) or (d.yearly and x.next - x.today = 7));
+  if items is null then return 0; end if;
+  perform public.dispatch_push('notify', items);
+  return jsonb_array_length(items);
+end $$;
+
+revoke all on function public.at_next_occurrence(date, boolean, date), public.at_run_date_reminders() from public, anon, authenticated;
+revoke all on function public.at_save_date(uuid, text, date, text, boolean, text), public.at_delete_date(uuid) from public, anon;
+grant execute on function public.at_save_date(uuid, text, date, text, boolean, text), public.at_delete_date(uuid) to authenticated;
+-- Scheduled once: select cron.schedule('at-date-reminders', '5 * * * *', 'select public.at_run_date_reminders()');

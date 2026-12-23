@@ -7,7 +7,7 @@ const DIST = path.resolve(__dirname, '../dist'), OUT = process.argv[2] || '', PO
 if (OUT) fs.mkdirSync(OUT, { recursive: true })
 
 // ── stand-in database ──
-const db = { couples: [], members: [], checkins: [], answers: [], items: [], paid: new Set(), notes: [] }
+const db = { couples: [], members: [], checkins: [], answers: [], items: [], dates: [], paid: new Set(), notes: [] }
 const id = () => crypto.randomUUID()
 const fail = (m) => { const e = new Error(m); e.expected = true; throw e }
 const memberOf = (u) => db.members.find((m) => m.user === u)
@@ -25,6 +25,7 @@ function stateFor(u) {
       return { id: k.id, week: k.week, started_at: k.at, mine: mine ? { answers: mine.answers, submitted_at: mine.done } : null,
         spouse: theirs ? { submitted: !!theirs.done, submitted_at: theirs.done, answers: theirs.done && mine && mine.done ? theirs.answers : null } : null }
     }) : [],
+    dates: c ? db.dates.filter((d) => d.couple === c.id).sort((a, b) => a.on.localeCompare(b.on)).map((d) => ({ id: d.id, title: d.title, kind: d.kind, on_date: d.on, yearly: d.yearly, note: d.note, by_me: d.by === u })) : [],
     items: c ? db.items.filter((i) => i.couple === c.id).sort((a, b) => b.at.localeCompare(a.at)).map((i) => ({ id: i.id, kind: i.kind, body: i.body, by_me: i.by === u, created_at: i.at, done_at: i.done, done_note: i.note })) : [],
   }
 }
@@ -58,6 +59,11 @@ const fns = {
     if (a.p_done != null) { const was = it.done; it.done = a.p_done ? (it.done || now()) : null; it.note = a.p_done ? (String(a.p_done_note || it.note || '').trim() || null) : null
       if (a.p_done && !was && it.kind === 'prayer') notify(spouseOf(u), called(u) + ' marked a prayer as answered.') }
     return stateFor(u) },
+  at_save_date: (u, a) => { const me = memberOf(u); if (!me) fail('not paired'); if (!String(a.p_title || '').trim()) fail('title required'); if (!/^\d{4}-\d{2}-\d{2}$/.test(a.p_on || '')) fail('date required')
+    if (!a.p_id) { db.dates.push({ id: id(), couple: me.couple, title: a.p_title.trim(), kind: a.p_kind, on: a.p_on, yearly: !!a.p_yearly, note: String(a.p_note || '').trim() || null, by: u }); notify(spouseOf(u), called(u) + ' added an important date.') }
+    else { const d = db.dates.find((x) => x.id === a.p_id && x.couple === me.couple); if (!d) fail('not found'); Object.assign(d, { title: a.p_title.trim(), kind: a.p_kind, on: a.p_on, yearly: !!a.p_yearly, note: String(a.p_note || '').trim() || null }) }
+    return stateFor(u) },
+  at_delete_date: (u, a) => { const me = memberOf(u), d = me && db.dates.find((x) => x.id === a.p_id && x.couple === me.couple); if (!d) fail('not found'); db.dates = db.dates.filter((x) => x !== d); return stateFor(u) },
   at_delete_item: (u, a) => { const me = memberOf(u), it = me && db.items.find((i) => i.id === a.p_id && i.couple === me.couple); if (!it || it.by !== u) fail('not yours'); db.items = db.items.filter((i) => i !== it); return stateFor(u) },
 }
 
@@ -209,7 +215,37 @@ const text = (p) => p.locator('body').innerText()
   check('answered prayer moves to Answered with the note', /Answered prayers/.test(await text(W)) && /He got the job/.test(await text(W)))
   await shot(W, '06-prayer')
   await tab(W, 'Notes'); await W.getByPlaceholder('Thank your spouse for something').fill('THANKS-TEXT for making coffee'); await W.getByRole('button', { name: 'Leave note' }).click(); await W.waitForTimeout(400)
-  await tab(W, 'Dates'); await W.getByRole('button', { name: 'Suggest one' }).click()
+  // ── calendar of important dates ──
+  await tab(W, 'Dates'); await W.waitForTimeout(300)
+  check('Dates tab opens on the calendar, with date ideas beside it', (await W.locator('[data-calendar]').count()) === 1 && /Start with your anniversary/.test(await text(W)) && (await W.getByRole('tab', { name: 'Date ideas' }).count()) === 1)
+  const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+  const addDate = async (p, kind, title, on, yearly) => {
+    await p.locator('[data-add-date]').click(); await p.getByRole('button', { name: kind, exact: true }).click()
+    await p.getByLabel('What is it?').fill(title); await p.getByLabel('Date', { exact: true }).fill(on)
+    const box = p.getByRole('checkbox', { name: 'Repeats every year' }); if ((await box.isChecked()) !== yearly) await box.click()
+    await p.getByRole('button', { name: 'Add to our calendar' }).click(); await p.waitForTimeout(400)
+  }
+  const threeYearsAgoIn3Days = (() => { const d = new Date(); d.setDate(d.getDate() + 3); return `${d.getFullYear() - 3}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })()
+  await addDate(W, 'Anniversary', 'ANNIV our wedding', threeYearsAgoIn3Days, true)
+  await addDate(W, 'Date night', 'DATENIGHT dinner out', day(40), false)
+  await addDate(W, 'Other', 'OLDTRIP last month', day(-30), false)
+  t = await text(W)
+  check('yearly anniversary shows its next date and counts the years', /ANNIV our wedding/.test(t) && /In 3 days/.test(t) && /3rd anniversary/.test(t))
+  check('dates are listed soonest first', t.indexOf('ANNIV') < t.indexOf('DATENIGHT') && /In 6 weeks/.test(t))
+  check('a one-time date that has passed moves to Past dates', (await W.locator('[data-past-dates]').count()) === 1 && (await W.locator('section [data-date-row]').count()) === 2)
+  await shot(W, '06b-calendar')
+  check('calendar fits the phone', await fits(W))
+  await H.reload(); await H.waitForTimeout(900)
+  check('husband sees the anniversary on his Week tab as coming up', /ANNIV our wedding/.test(await H.locator('[data-coming-up]').innerText()) && /In 3 days/i.test(await H.locator('[data-coming-up]').innerText()))
+  await H.locator('[data-coming-up]').click(); await H.waitForTimeout(300)
+  await H.locator('[data-date-row]').filter({ hasText: 'DATENIGHT' }).getByRole('button', { name: 'Edit' }).click()
+  await H.getByLabel('What is it?').fill('DATENIGHT changed by him'); await H.getByRole('button', { name: 'Save changes' }).click(); await H.waitForTimeout(400)
+  check('either spouse can change a date', db.dates.some((d) => d.title === 'DATENIGHT changed by him' && d.by === 'wren'))
+  await H.locator('[data-date-row]').filter({ hasText: 'DATENIGHT' }).getByRole('button', { name: /Remove DATENIGHT/ }).click()
+  await H.locator('[data-date-row]').filter({ hasText: 'DATENIGHT' }).getByRole('button', { name: 'Remove', exact: true }).click(); await H.waitForTimeout(400)
+  check('either spouse can remove a date', !db.dates.some((d) => /DATENIGHT/.test(d.title)) && db.dates.length === 2)
+  await W.getByRole('tab', { name: 'Date ideas' }).click(); await W.waitForTimeout(200)
+  await W.getByRole('button', { name: 'Suggest one' }).click()
   check('date suggestion fills the box', (await W.getByPlaceholder('Add a date idea').inputValue()).length > 10)
   await W.getByRole('button', { name: 'Add idea' }).click(); await W.waitForTimeout(400)
   await W.getByRole('button', { name: 'Delete this entry' }).click(); await W.getByRole('button', { name: 'Delete', exact: true }).click(); await W.waitForTimeout(400)
@@ -217,10 +253,10 @@ const text = (p) => p.locator('body').innerText()
 
   // ── notifications: the right person, never the words ──
   const toH = db.notes.filter((n) => n.to === 'hank').map((n) => n.body), toW = db.notes.filter((n) => n.to === 'wren').map((n) => n.body)
-  check('he was told she joined, finished, answered a prayer, left a note, added a date', ['Your wife joined you in Anchored Together.', "Your wife finished this week's check-in. Both of your answers are open.", 'Your wife marked a prayer as answered.', 'Your wife left you a thank-you note.', 'Your wife added a date idea.'].every((m) => toH.includes(m)), JSON.stringify(toH))
+  check('he was told she joined, finished, answered a prayer, left a note, added a date idea and an important date', ['Your wife joined you in Anchored Together.', "Your wife finished this week's check-in. Both of your answers are open.", 'Your wife marked a prayer as answered.', 'Your wife left you a thank-you note.', 'Your wife added a date idea.', 'Your wife added an important date.'].every((m) => toH.includes(m)), JSON.stringify(toH))
   check('she was told about week 2 and his prayer request', toW.includes('Week 2 is open. Take a few minutes for your check-in.') && toW.includes('New prayer request from your husband.'), JSON.stringify(toW))
   check('nobody is notified about their own action', !toH.some((m) => /husband/.test(m)) && !toW.some((m) => /wife/.test(m)))
-  check('no notification contains what was written', !db.notes.some((n) => /SECRET|ANSWER|PRAYER-TEXT|THANKS-TEXT|job/.test(n.body)))
+  check('no notification contains what was written', !db.notes.some((n) => /SECRET|ANSWER|PRAYER-TEXT|THANKS-TEXT|job|ANNIV|DATENIGHT|OLDTRIP/.test(n.body)))
 
   // ── More ──
   await tab(W, 'More'); await W.waitForTimeout(400)

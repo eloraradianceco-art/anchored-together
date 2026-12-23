@@ -354,7 +354,7 @@ function Contents({ state, onOpen, onClose, onUnlock }) {
   )
 }
 
-function WeekTab({ state, act, busy, error, onUnlock }) {
+function WeekTab({ state, act, busy, error, onUnlock, onDates }) {
   const list = state.checkins
   const current = list[list.length - 1] || null
   const [openId, setOpenId] = useState(null)
@@ -377,6 +377,16 @@ function WeekTab({ state, act, busy, error, onUnlock }) {
         </button>
       </div>
       {alone && <Invite code={state.couple.code} />}
+      {(() => {
+        const soon = upcomingDates(state.dates).filter((x) => x.days <= 7).slice(0, 2)
+        if (!soon.length) return null
+        return (
+          <button type="button" onClick={onDates} data-coming-up style={{ ...card, borderColor: '#D9B8AC', textAlign: 'left', display: 'grid', gap: 4, width: '100%' }}>
+            <span style={eyebrow}>Coming up</span>
+            {soon.map(({ d, days }) => <span key={d.id} style={{ fontSize: 18 }}>{d.title} <span style={{ color: 'var(--clay-d)', fontSize: 16 }}>· {whenText(days)}</span></span>)}
+          </button>
+        )
+      })()}
 
       {!current && (
         <section style={{ display: 'grid', gap: 16 }} className="fu" data-start>
@@ -441,7 +451,7 @@ function Item({ it, kind, spouseName, act, busy }) {
   )
 }
 
-function ListTab({ kind, state, act, busy, error }) {
+function ListTab({ kind, state, act, busy, error, bare = false }) {
   const L = LISTS[kind]
   const [text, setText] = useState('')
   const spouse = state.couple.members.find((m) => !m.me)
@@ -451,11 +461,13 @@ function ListTab({ kind, state, act, busy, error }) {
   const add = (e) => { e.preventDefault(); if (!has(text)) return; act('at_add_item', { p_kind: kind, p_body: text }).then((ok) => { if (ok) setText('') }) }
   const suggest = () => setText(DATE_IDEAS[Math.floor(Math.random() * DATE_IDEAS.length)])
   return (
-    <div style={{ display: 'grid', gap: 16 }} className="fu" data-list={kind}>
-      <header>
-        <h1 style={{ ...h2, fontSize: 26 }}>{L.title}</h1>
-        <p style={{ color: 'var(--muted)', marginTop: 4 }}>{L.lead}</p>
-      </header>
+    <div style={{ display: 'grid', gap: 16 }} className={bare ? undefined : 'fu'} data-list={kind}>
+      {bare ? <p style={{ color: 'var(--muted)' }}>{L.lead}</p> : (
+        <header>
+          <h1 style={{ ...h2, fontSize: 26 }}>{L.title}</h1>
+          <p style={{ color: 'var(--muted)', marginTop: 4 }}>{L.lead}</p>
+        </header>
+      )}
       <form onSubmit={add} style={{ ...card, display: 'grid', gap: 10 }}>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={2000} placeholder={L.placeholder} aria-label={L.placeholder} style={{ ...field, resize: 'vertical' }} />
         <div style={{ display: 'flex', gap: 10 }}>
@@ -479,6 +491,174 @@ function ListTab({ kind, state, act, busy, error }) {
           </ul>
         </details>
       )}
+    </div>
+  )
+}
+
+// ── important dates: the couple's shared calendar ─────────────────────────────────────────────
+const KINDS = [['anniversary', 'Anniversary'], ['birthday', 'Birthday'], ['date', 'Date night'], ['other', 'Other']]
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const parseDay = (iso) => { const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d) }
+const startOfToday = () => { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()) }
+const isoDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+// The next time a date comes round, on or after today. A yearly date repeats; Feb 29 falls on Feb 28 in other years.
+export function nextOccurrence(d, today = startOfToday()) {
+  const on = parseDay(d.on_date)
+  if (!d.yearly || on >= today) return on >= today ? on : null
+  const at = (year) => { const x = new Date(year, on.getMonth(), on.getDate()); return x.getMonth() === on.getMonth() ? x : new Date(year, on.getMonth() + 1, 0) }
+  const thisYear = at(today.getFullYear())
+  return thisYear >= today ? thisYear : at(today.getFullYear() + 1)
+}
+const daysUntil = (next, today = startOfToday()) => Math.round((next - today) / 86400000)
+const whenText = (n) => n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 14 ? `In ${n} days` : n < 60 ? `In ${Math.round(n / 7)} weeks` : `In ${Math.round(n / 30.4)} months`
+const ordinal = (n) => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]) }
+// "3rd anniversary" / "turns 40": only for yearly anniversaries and birthdays whose first year is known.
+function milestone(d, next) {
+  if (!d.yearly || !next) return ''
+  const years = next.getFullYear() - parseDay(d.on_date).getFullYear()
+  if (years <= 0) return ''
+  if (d.kind === 'anniversary') return `${ordinal(years)} anniversary`
+  if (d.kind === 'birthday') return `Turns ${years}`
+  return ''
+}
+export function upcomingDates(dates, today = startOfToday()) {
+  return (dates || []).map((d) => { const next = nextOccurrence(d, today); return next ? { d, next, days: daysUntil(next, today) } : null })
+    .filter(Boolean).sort((a, b) => a.next - b.next)
+}
+
+function DateForm({ initial, onSave, onCancel, busy }) {
+  const [title, setTitle] = useState(initial?.title || '')
+  const [on, setOn] = useState(initial?.on_date ? String(initial.on_date).slice(0, 10) : '')
+  const [kind, setKind] = useState(initial?.kind || 'anniversary')
+  const [yearly, setYearly] = useState(initial ? !!initial.yearly : true)
+  const [note, setNote] = useState(initial?.note || '')
+  const pick = (k) => { setKind(k); if (!initial) setYearly(k === 'anniversary' || k === 'birthday') }
+  const ready = has(title) && /^\d{4}-\d{2}-\d{2}$/.test(on)
+  const submit = (e) => { e.preventDefault(); if (ready) onSave({ p_id: initial?.id || null, p_title: title, p_on: on, p_kind: kind, p_yearly: yearly, p_note: note }) }
+  return (
+    <form onSubmit={submit} style={{ ...card, display: 'grid', gap: 12 }} data-date-form>
+      <div role="group" aria-label="Kind of date" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {KINDS.map(([k, label]) => (
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => pick(k)}
+            style={{ padding: '8px 13px', borderRadius: 999, fontSize: 15, border: `1px solid ${kind === k ? 'var(--ink)' : '#CFC3AE'}`, background: kind === k ? 'var(--ink)' : '#fff', color: kind === k ? '#fff' : 'var(--ink)' }}>{label}</button>
+        ))}
+      </div>
+      <label style={{ display: 'grid', gap: 6 }}>
+        <span style={{ fontSize: 16 }}>What is it?</span>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder={kind === 'anniversary' ? 'Our wedding anniversary' : kind === 'birthday' ? "Whose birthday?" : kind === 'date' ? 'Date night' : 'Name this day'} style={field} />
+      </label>
+      <label style={{ display: 'grid', gap: 6 }}>
+        <span style={{ fontSize: 16 }}>{yearly && (kind === 'anniversary' || kind === 'birthday') ? 'Date (use the first year, so we can count the years)' : 'Date'}</span>
+        <input type="date" value={on} onChange={(e) => setOn(e.target.value)} aria-label="Date" style={field} />
+      </label>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 17 }}>
+        <input type="checkbox" checked={yearly} onChange={(e) => setYearly(e.target.checked)} style={{ width: 22, height: 22, accentColor: '#A8503A' }} />
+        Repeats every year
+      </label>
+      <label style={{ display: 'grid', gap: 6 }}>
+        <span style={{ fontSize: 16, color: 'var(--muted)' }}>Note (optional)</span>
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="A plan, a place, a reminder" style={field} />
+      </label>
+      <div style={{ display: 'flex', gap: 10 }}>
+        {onCancel && <button type="button" onClick={onCancel} style={{ ...secondary, flex: 1, padding: '12px 10px', fontSize: 15 }}>Cancel</button>}
+        <button type="submit" disabled={!ready || busy} style={{ ...primary, flex: 1, padding: '12px 10px', fontSize: 15, opacity: !ready || busy ? 0.55 : 1 }}>{initial ? 'Save changes' : 'Add to our calendar'}</button>
+      </div>
+    </form>
+  )
+}
+
+function DateRow({ d, next, days, act, busy }) {
+  const [editing, setEditing] = useState(false)
+  const [removing, setRemoving] = useState(false)
+  const small = { background: 'none', border: '1px solid var(--line)', borderRadius: 10, padding: '7px 12px', fontSize: 15, color: 'var(--ink)' }
+  const shown = next || parseDay(d.on_date)
+  const soon = next && days <= 7
+  if (editing) return <li><DateForm initial={d} busy={busy} onCancel={() => setEditing(false)} onSave={(args) => act('at_save_date', args).then((ok) => { if (ok) setEditing(false) })} /></li>
+  return (
+    <li style={{ ...card, display: 'grid', gap: 10, borderColor: soon ? '#D9B8AC' : 'var(--line)' }} data-date-row>
+      <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+        <div aria-hidden="true" style={{ width: 56, flexShrink: 0, textAlign: 'center', background: soon ? 'var(--clay)' : 'var(--wash)', color: soon ? '#fff' : 'var(--ink)', borderRadius: 12, padding: '7px 0 8px' }}>
+          <div style={{ fontFamily: DISPLAY, fontSize: 11.5, letterSpacing: '0.14em', textTransform: 'uppercase' }}>{MONTHS[shown.getMonth()]}</div>
+          <div style={{ fontFamily: DISPLAY, fontSize: 24, lineHeight: 1.1 }}>{shown.getDate()}</div>
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: 19, overflowWrap: 'anywhere' }}>{d.title}</div>
+          <div style={{ fontSize: 15, color: soon ? 'var(--clay-d)' : 'var(--muted)' }}>
+            {next ? whenText(days) : shown.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
+            {next && ` · ${shown.toLocaleDateString(undefined, { weekday: 'short' })}${shown.getFullYear() !== new Date().getFullYear() ? ' ' + shown.getFullYear() : ''}`}
+            {milestone(d, next) && ` · ${milestone(d, next)}`}
+            {d.yearly && !milestone(d, next) && ' · Every year'}
+          </div>
+          {d.note && <div style={{ fontSize: 16, color: '#4A5866', marginTop: 3, overflowWrap: 'anywhere' }}>{d.note}</div>}
+        </div>
+      </div>
+      {!removing ? (
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button type="button" onClick={() => setEditing(true)} style={small}>Edit</button>
+          <button type="button" aria-label={`Remove ${d.title}`} onClick={() => setRemoving(true)} style={{ ...small, color: 'var(--muted)' }}>Remove</button>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <span style={{ flex: 1, fontSize: 16 }}>Remove this from your calendar, for both of you?</span>
+          <button type="button" disabled={busy} onClick={() => act('at_delete_date', { p_id: d.id })} style={{ ...small, background: 'var(--clay)', color: '#fff', borderColor: 'var(--clay)' }}>Remove</button>
+          <button type="button" onClick={() => setRemoving(false)} style={small}>Keep</button>
+        </div>
+      )}
+    </li>
+  )
+}
+
+function CalendarView({ state, act, busy, error }) {
+  const [adding, setAdding] = useState(false)
+  const dates = state.dates || []
+  const coming = upcomingDates(dates)
+  const past = dates.filter((d) => !nextOccurrence(d)).sort((a, b) => parseDay(b.on_date) - parseDay(a.on_date))
+  const spouse = state.couple.members.find((m) => !m.me)
+  return (
+    <div style={{ display: 'grid', gap: 16 }} data-calendar>
+      <p style={{ color: 'var(--muted)' }}>The days that matter to the two of you. You are both reminded a week before yearly dates, the day before, and that morning.</p>
+      {adding ? (
+        <DateForm busy={busy} onCancel={() => setAdding(false)} onSave={(args) => act('at_save_date', args).then((ok) => { if (ok) setAdding(false) })} />
+      ) : (
+        <button type="button" onClick={() => setAdding(true)} style={primary} data-add-date>Add an important date</button>
+      )}
+      {error && <Notice tone="error">{error}</Notice>}
+      {dates.length === 0 && !adding && <p style={{ color: 'var(--muted)', textAlign: 'center', padding: '10px 8px' }}>Nothing yet. Start with your anniversary and each other's birthdays.</p>}
+      {coming.length > 0 && (
+        <section>
+          <div style={{ ...eyebrow, color: 'var(--muted)', margin: '0 2px 8px' }}>Coming up</div>
+          <ul style={{ listStyle: 'none', display: 'grid', gap: 10 }}>
+            {coming.map(({ d, next, days }) => <DateRow key={d.id} d={d} next={next} days={days} act={act} busy={busy} />)}
+          </ul>
+        </section>
+      )}
+      {past.length > 0 && (
+        <details data-past-dates>
+          <summary style={{ ...card, display: 'flex', alignItems: 'center' }}><span style={{ flex: 1, fontSize: 18 }}>Past dates</span><span style={{ color: 'var(--muted)' }}>{past.length}</span></summary>
+          <ul style={{ listStyle: 'none', display: 'grid', gap: 10, marginTop: 10 }}>
+            {past.map((d) => <DateRow key={d.id} d={d} next={null} days={null} act={act} busy={busy} />)}
+          </ul>
+        </details>
+      )}
+      {spouse && <p style={{ fontSize: 14.5, color: 'var(--muted)', textAlign: 'center' }}>{spouse.name} can see, change and remove these too.</p>}
+    </div>
+  )
+}
+
+// The Dates tab holds two things: the calendar of important dates, and the running list of date ideas.
+function DatesTab(props) {
+  const [view, setView] = useState('calendar')
+  const seg = (id, label) => (
+    <button type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
+      style={{ flex: 1, padding: '10px 8px', borderRadius: 10, border: 'none', fontSize: 16, background: view === id ? 'var(--ink)' : 'transparent', color: view === id ? '#fff' : 'var(--muted)' }}>{label}</button>
+  )
+  return (
+    <div style={{ display: 'grid', gap: 16 }} className="fu" data-dates-tab>
+      <h1 style={{ ...h2, fontSize: 26 }}>Dates</h1>
+      <div role="tablist" style={{ display: 'flex', gap: 4, background: 'var(--wash)', borderRadius: 12, padding: 4 }}>
+        {seg('calendar', 'Calendar')}{seg('ideas', 'Date ideas')}
+      </div>
+      {view === 'calendar' ? <CalendarView {...props} /> : <ListTab kind="date" bare {...props} />}
     </div>
   )
 }
@@ -614,8 +794,9 @@ export default function Together({ state, setState, reload, onUnlock, onSignOut,
   return (
     <div style={{ minHeight: '100vh' }}>
       <main style={{ maxWidth: 620, margin: '0 auto', padding: 'calc(var(--safe-top) + 22px) 18px calc(env(safe-area-inset-bottom, 0px) + 104px)' }}>
-        {tab === 'week' && <WeekTab {...shared} onUnlock={onUnlock} />}
-        {(tab === 'prayer' || tab === 'thanks' || tab === 'date') && <ListTab key={tab} kind={tab} {...shared} />}
+        {tab === 'week' && <WeekTab {...shared} onUnlock={onUnlock} onDates={() => go('date')} />}
+        {(tab === 'prayer' || tab === 'thanks') && <ListTab key={tab} kind={tab} {...shared} />}
+        {tab === 'date' && <DatesTab {...shared} />}
         {tab === 'more' && <MoreTab {...shared} onUnlock={onUnlock} onSignOut={onSignOut} />}
       </main>
       <nav aria-label="Sections" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, background: 'rgba(251,247,240,0.96)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', borderTop: '1px solid var(--line)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', zIndex: 20 }}>

@@ -15,6 +15,9 @@ const FRIENDLY = {
   'not yours': 'Only the person who wrote that can change it.',
   'list full': 'This list is full. Remove a few old entries first.',
   'all weeks done': 'You have finished all 52 weeks.',
+  'title required': 'Please give this date a name.',
+  'date required': 'Please choose a date.',
+  'not found': 'That entry is no longer there. It may have been removed by your spouse.',
 }
 
 export function friendly(message) {
