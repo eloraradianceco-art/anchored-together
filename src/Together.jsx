@@ -6,6 +6,7 @@ import { supabase } from './supabaseClient'
 import { call, friendly } from './api'
 import { WEEKS, RHYTHM, SEASONS } from './weeks'
 import { VERSES } from './verses.generated'
+import { REFLECTIONS } from './reflections'
 import { APP_URL } from './entryBrand'
 import NotifySettings from './components/NotifySettings'
 import AccountPrivacy from './components/AccountPrivacy'
@@ -47,6 +48,18 @@ function Verse({ week }) {
       <blockquote style={{ fontSize: 20, lineHeight: 1.6, fontStyle: 'italic', color: 'var(--ink)' }}>“{VERSES[week.ref]}”</blockquote>
       <figcaption style={{ ...eyebrow, marginTop: 10 }}>{week.ref} · BSB</figcaption>
     </figure>
+  )
+}
+
+// The week's thought (one short paragraph, in bold type) and the longer reflection under it.
+function Reflection({ week }) {
+  const more = REFLECTIONS[week.n] || []
+  return (
+    <section data-reflection style={{ display: 'grid', gap: 12 }}>
+      <div style={eyebrow}>Reflection</div>
+      <p style={{ fontSize: 20, lineHeight: 1.55, fontWeight: 500 }}>{week.thought}</p>
+      {more.map((p, i) => <p key={i} style={{ fontSize: 18.5, lineHeight: 1.65, color: '#33414F' }}>{p}</p>)}
+    </section>
   )
 }
 
@@ -237,7 +250,7 @@ function WeekView({ ck, state, act, busy, error, onUnlock, isCurrent }) {
         <h1 style={{ ...h2, fontSize: 28, marginTop: 4 }}>{week.theme}</h1>
       </header>
       <Verse week={week} />
-      <p style={{ fontSize: 19, lineHeight: 1.6 }}>{week.thought}</p>
+      <Reflection week={week} />
 
       {!mineDone && <CheckinForm key={ck.id} ck={ck} week={week} spouseName={spouseName} spouseDone={spouseDone} onSave={save} />}
 

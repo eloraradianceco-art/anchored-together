@@ -14,6 +14,7 @@ Live at https://together.eloraradiance.com (Vercel project `anchored-together`, 
 | | |
 |---|---|
 | `src/weeks.js` | The 52 weeks: theme, reference, thought, question, step. Original content. |
+| `src/reflections.js` | The longer reflection for each week (paragraphs), shown under the thought. |
 | `src/verses.generated.js` | Verse wording, built from the published BSB by `scripts/build-verses.cjs`. Never typed by hand. |
 | `src/Together.jsx` | The signed-in app (week, lists, More). |
 | `src/App.jsx` | Sign-in, checkout return, unlock page. |
