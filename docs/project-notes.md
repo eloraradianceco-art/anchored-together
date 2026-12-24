@@ -88,7 +88,7 @@ dates**; a **page on eloraradiance.com**; an **intimate section** ("naughty mess
 ## Website (eloraradiance repo `83eb08a`, 2026-12-23)
 - `anchored-together.html`: hero ("Start Week 1 free", one door: open in the browser), five app pictures, how a week
   works, the five prompts, the four seasons, between check-ins, price card ($49.99 once per couple), 13 FAQs with FAQ
-  search data, SoftwareApplication search data. Accent colour is clay (the page is the Armed & Anchored layout recoloured).
+  search data, SoftwareApplication search data. Accent colour is wine, matching the app (the page is the Armed & Anchored layout recoloured).
 - The pictures (`assets/screens/at-1-week` … `at-5-contents.webp`) are real app screens with a **made-up sample couple
   (James & Sarah)**; the page says so. Re-make them with `node scripts/site-shots.cjs <out> <fonts folder>` in the app repo.
 - Homepage: app card (after Armed & Anchored), top-menu button "Together" (11 buttons; menu button now below 1440px),
@@ -123,3 +123,19 @@ dates**; a **page on eloraradiance.com**; an **intimate section** ("naughty mess
 - Just Us has no passcode; a PIN or Face ID lock is possible later (Face ID needs the App Store version).
 - Read-ahead preview of future weeks: discussed, not built (try the pacing first).
 - App Store version: not started (would need in-app purchase and Apple push).
+
+## Look (2026-12-23)
+
+Anthony asked for a premium feel. The app now looks like a bound book: a midnight navy band with gold across the
+top of every screen (on the Week tab it holds the names, the week title, the verse and a gold line showing how far
+through the year), vellum pages below, a navy tab bar with gold for the active tab.
+
+- Colours: navy `#16202E` / `#141D29`, gold foil `#D3B67C` on navy and `#8A6A2F` on light, vellum `#F3F1EC`,
+  cards `#FFFEFB`, wine `#7C2D3A` for attention and delete. The old clay is gone.
+- Type: Cormorant Garamond for titles, prompts and Scripture; EB Garamond for reading and writing; the device's
+  own sans for buttons, tabs and small labels. No tracked capitals in the signed-in app.
+- Answers are written on ruled lines, not in boxes. A sealed check-in shows a round seal with the two rings.
+- Welcome, sign-in, unlock, loading and reset-password screens are navy and gold. The shared `EntryScreens.jsx`
+  is unchanged; only its colours in `src/entryBrand.js` changed.
+- Status bar is `black-translucent`, so every screen must start with a dark top (the `Band` component).
+- Website pictures were re-made with `scripts/site-shots.cjs` (needs `@fontsource/cormorant-garamond` in the fonts folder).
