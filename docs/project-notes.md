@@ -100,8 +100,10 @@ dates**; a **page on eloraradiance.com**; an **intimate section** ("naughty mess
 - Just Us has a feature card on the page and is named in Privacy (added the same evening).
 - **Not on the page:** the giving line, and any All-Access claim (both undecided). The All-Access and Library pages'
   own wording was not changed.
-- **Not done:** the other apps' in-app "More from Elora Radiance" lists and delete-account wording don't mention
-  Anchored Together (needs changes in four app repos and new App Store builds).
+- **Done 2026-12-24 (websites of the apps):** the "More from Elora Radiance" lists in Year 1, Year 2, Armed & Anchored,
+  Red Letters and the planner name Anchored Together, and the shared delete-account wording names it. **The App Store
+  builds still carry the old delete-account wording until their next build** (`capacitor` branches not touched).
+  Together's own list now also names The Red Letters and The Living Planner.
 
 ## Tested
 - Database, as real users in rolled-back transactions: 31 checks on the core (sealed answers, strangers refused,
@@ -143,3 +145,8 @@ through the year), vellum pages below, a navy tab bar with gold for the active t
 - **Linen (same evening, Anthony's request):** the vellum pages and the navy cover and tab bar carry a fine woven
   linen texture; cards stay smooth. The texture is two CSS variables in `index.html` (`--linen`, `--linen-dark`)
   written by `python3 scripts/linen.py`; strength is set by the numbers in that script.
+
+## 2026-12-24
+- App Store outline written: `claude/anchored-together-app-store.md` (repo `docs/app-store-outline.md`). Nothing built.
+- Year-end special proposed, not switched on: `claude/year-end-special.md`.
+- Audit of apps and website: `claude/consistency-audit-2026-12-24.md`.
