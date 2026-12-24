@@ -53,7 +53,7 @@ const fns = {
     return stateFor(u) },
   at_add_item: (u, a) => { const me = memberOf(u); if (!me) fail('not paired'); if (!String(a.p_body || '').trim()) fail('empty')
     db.items.push({ id: id(), couple: me.couple, kind: a.p_kind, body: a.p_body.trim(), by: u, at: now(), done: null, note: null }); const who = called(u)
-    notify(spouseOf(u), a.p_kind === 'prayer' ? 'New prayer request from ' + who.toLowerCase() + '.' : a.p_kind === 'thanks' ? who + ' left you a thank-you note.' : who + ' added a date idea.'); return stateFor(u) },
+    notify(spouseOf(u), a.p_kind === 'prayer' ? 'New prayer request from ' + who.toLowerCase() + '.' : a.p_kind === 'thanks' ? who + ' left you a thank-you note.' : a.p_kind === 'intimate' ? who + ' left you a private note.' : who + ' added a date idea.'); return stateFor(u) },
   at_update_item: (u, a) => { const me = memberOf(u), it = me && db.items.find((i) => i.id === a.p_id && i.couple === me.couple); if (!it) fail('not found')
     if (a.p_body) { if (it.by !== u) fail('not yours'); it.body = a.p_body }
     if (a.p_done != null) { const was = it.done; it.done = a.p_done ? (it.done || now()) : null; it.note = a.p_done ? (String(a.p_done_note || it.note || '').trim() || null) : null
@@ -64,7 +64,7 @@ const fns = {
     else { const d = db.dates.find((x) => x.id === a.p_id && x.couple === me.couple); if (!d) fail('not found'); Object.assign(d, { title: a.p_title.trim(), kind: a.p_kind, on: a.p_on, yearly: !!a.p_yearly, note: String(a.p_note || '').trim() || null }) }
     return stateFor(u) },
   at_delete_date: (u, a) => { const me = memberOf(u), d = me && db.dates.find((x) => x.id === a.p_id && x.couple === me.couple); if (!d) fail('not found'); db.dates = db.dates.filter((x) => x !== d); return stateFor(u) },
-  at_delete_item: (u, a) => { const me = memberOf(u), it = me && db.items.find((i) => i.id === a.p_id && i.couple === me.couple); if (!it || it.by !== u) fail('not yours'); db.items = db.items.filter((i) => i !== it); return stateFor(u) },
+  at_delete_item: (u, a) => { const me = memberOf(u), it = me && db.items.find((i) => i.id === a.p_id && i.couple === me.couple); if (!it || (it.by !== u && it.kind !== 'intimate')) fail('not yours'); db.items = db.items.filter((i) => i !== it); return stateFor(u) },
 }
 
 const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.json': 'application/json' }
@@ -215,6 +215,27 @@ const text = (p) => p.locator('body').innerText()
   check('answered prayer moves to Answered with the note', /Answered prayers/.test(await text(W)) && /He got the job/.test(await text(W)))
   await shot(W, '06-prayer')
   await tab(W, 'Notes'); await W.getByPlaceholder('Thank your spouse for something').fill('THANKS-TEXT for making coffee'); await W.getByRole('button', { name: 'Leave note' }).click(); await W.waitForTimeout(400)
+  // ── Just Us: private notes ──
+  await W.getByRole('tab', { name: 'Just Us' }).click(); await W.waitForTimeout(200)
+  check('Just Us starts covered', (await W.locator('[data-just-us-cover]').count()) === 1 && (await W.locator('[data-list="intimate"]').count()) === 0)
+  await W.getByRole('button', { name: 'Open', exact: true }).click(); await W.waitForTimeout(200)
+  await W.getByRole('button', { name: 'Ask a question' }).click()
+  check('a question to ask fills the box', /\?$/.test(await W.getByPlaceholder('Write something for your spouse only').inputValue()))
+  await W.getByPlaceholder('Write something for your spouse only').fill('JUSTUS-TEXT from her'); await W.getByRole('button', { name: 'Send' }).click(); await W.waitForTimeout(400)
+  check('private note saved as its own kind', db.items.some((i) => i.kind === 'intimate' && i.body === 'JUSTUS-TEXT from her'))
+  await shot(W, '06a-just-us')
+  await W.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')) })
+  await W.waitForTimeout(200)
+  check('it covers itself when the app leaves the screen', (await W.locator('[data-just-us-cover]').count()) === 1 && !/JUSTUS-TEXT/.test(await text(W)))
+  await W.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }) })
+  await H.reload(); await H.waitForTimeout(900); await tab(H, 'Notes'); await H.waitForTimeout(300)
+  check('his Notes tab shows thank-you notes, not the private one', /THANKS-TEXT/.test(await text(H)) && !/JUSTUS-TEXT/.test(await text(H)))
+  await H.getByRole('tab', { name: 'Just Us' }).click(); await H.getByRole('button', { name: 'Open', exact: true }).click(); await H.waitForTimeout(300)
+  check('he reads her private note once he opens it', /JUSTUS-TEXT from her/.test(await text(H)))
+  await H.getByRole('button', { name: 'Delete this entry' }).click(); await H.getByRole('button', { name: 'Delete', exact: true }).click(); await H.waitForTimeout(400)
+  check('either spouse can delete a private note', !db.items.some((i) => i.kind === 'intimate'))
+  await tab(H, 'Week'); await H.waitForTimeout(200)
+
   // ── calendar of important dates ──
   await tab(W, 'Dates'); await W.waitForTimeout(300)
   check('Dates tab opens on the calendar, with date ideas beside it', (await W.locator('[data-calendar]').count()) === 1 && /Start with your anniversary/.test(await text(W)) && (await W.getByRole('tab', { name: 'Date ideas' }).count()) === 1)
@@ -253,10 +274,10 @@ const text = (p) => p.locator('body').innerText()
 
   // ── notifications: the right person, never the words ──
   const toH = db.notes.filter((n) => n.to === 'hank').map((n) => n.body), toW = db.notes.filter((n) => n.to === 'wren').map((n) => n.body)
-  check('he was told she joined, finished, answered a prayer, left a note, added a date idea and an important date', ['Your wife joined you in Anchored Together.', "Your wife finished this week's check-in. Both of your answers are open.", 'Your wife marked a prayer as answered.', 'Your wife left you a thank-you note.', 'Your wife added a date idea.', 'Your wife added an important date.'].every((m) => toH.includes(m)), JSON.stringify(toH))
+  check('he was told she joined, finished, answered a prayer, left a note, added a date idea and an important date', ['Your wife joined you in Anchored Together.', "Your wife finished this week's check-in. Both of your answers are open.", 'Your wife marked a prayer as answered.', 'Your wife left you a thank-you note.', 'Your wife left you a private note.', 'Your wife added a date idea.', 'Your wife added an important date.'].every((m) => toH.includes(m)), JSON.stringify(toH))
   check('she was told about week 2 and his prayer request', toW.includes('Week 2 is open. Take a few minutes for your check-in.') && toW.includes('New prayer request from your husband.'), JSON.stringify(toW))
   check('nobody is notified about their own action', !toH.some((m) => /husband/.test(m)) && !toW.some((m) => /wife/.test(m)))
-  check('no notification contains what was written', !db.notes.some((n) => /SECRET|ANSWER|PRAYER-TEXT|THANKS-TEXT|job|ANNIV|DATENIGHT|OLDTRIP/.test(n.body)))
+  check('no notification contains what was written', !db.notes.some((n) => /SECRET|ANSWER|PRAYER-TEXT|THANKS-TEXT|job|ANNIV|DATENIGHT|OLDTRIP|JUSTUS/.test(n.body)))
 
   // ── More ──
   await tab(W, 'More'); await W.waitForTimeout(400)

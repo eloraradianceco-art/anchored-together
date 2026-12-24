@@ -550,3 +550,50 @@ revoke all on function public.at_next_occurrence(date, boolean, date), public.at
 revoke all on function public.at_save_date(uuid, text, date, text, boolean, text), public.at_delete_date(uuid) from public, anon;
 grant execute on function public.at_save_date(uuid, text, date, text, boolean, text), public.at_delete_date(uuid) to authenticated;
 -- Scheduled once: select cron.schedule('at-date-reminders', '5 * * * *', 'select public.at_run_date_reminders()');
+
+-- ── Just Us: private notes between husband and wife (2026-12-23) ─────────────────────────────
+-- A fourth kind of shared entry. Words only. The notification says only that a private note was left.
+-- Either spouse can delete any private note, and they are all removed if either spouse leaves the couple
+-- or deletes their account: private notes do not outlive the pairing.
+alter table public.at_items drop constraint at_items_kind_check;
+alter table public.at_items add constraint at_items_kind_check check (kind in ('prayer', 'thanks', 'date', 'intimate'));
+
+create or replace function public.at_add_item(p_kind text, p_body text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); cid uuid; txt text := btrim(coalesce(p_body, '')); who text;
+begin
+  if uid is null then raise exception 'not signed in'; end if;
+  cid := public.at_couple_of(uid);
+  if cid is null then raise exception 'not paired'; end if;
+  if p_kind not in ('prayer', 'thanks', 'date', 'intimate') then raise exception 'unknown kind'; end if;
+  if txt = '' then raise exception 'empty'; end if;
+  if (select count(*) from public.at_items where couple_id = cid) >= 2000 then raise exception 'list full'; end if;
+  insert into public.at_items (couple_id, kind, body, created_by) values (cid, p_kind, left(txt, 2000), uid);
+  who := public.at_called(uid);
+  perform public.at_notify(public.at_spouse_of(uid), case p_kind
+    when 'prayer' then 'New prayer request from ' || lower(left(who, 1)) || substr(who, 2) || '.'
+    when 'thanks' then who || ' left you a thank-you note.'
+    when 'intimate' then who || ' left you a private note.'
+    else who || ' added a date idea.' end, p_kind);
+  return public.at_state_for(uid);
+end $$;
+
+create or replace function public.at_delete_item(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare uid uuid := auth.uid(); cid uuid;
+begin
+  if uid is null then raise exception 'not signed in'; end if;
+  cid := public.at_couple_of(uid);
+  delete from public.at_items where id = p_id and couple_id = cid and (created_by = uid or created_by is null or kind = 'intimate');
+  if not found then raise exception 'not yours'; end if;
+  return public.at_state_for(uid);
+end $$;
+
+create or replace function public.at_drop_empty_couple() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.at_items i where i.couple_id = old.couple_id and i.kind = 'intimate';
+  delete from public.at_couples c where c.id = old.couple_id
+    and not exists (select 1 from public.at_members m where m.couple_id = c.id);
+  return null;
+end $$;

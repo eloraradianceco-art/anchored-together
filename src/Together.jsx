@@ -20,6 +20,15 @@ const seasonOf = (n) => SEASONS.find((s) => n >= s.from && n <= s.to) || SEASONS
 const dateText = (iso) => { try { return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) } catch { return '' } }
 const has = (v) => typeof v === 'string' && v.trim().length > 0
 
+// Questions for the Just Us section: a way to start the conversation, written to be warm and plain.
+const JUST_US_QUESTIONS = [
+  'What makes you feel most wanted by me?', 'When did you last feel really close to me, and what led up to it?', 'What is something I do that you wish I did more often?',
+  'What helps you relax enough to want to be close?', 'Is there anything making intimacy harder for you right now that I could help with?', 'What is a favorite memory of us that still makes you smile?',
+  'How do you most like to be pursued?', 'What does a perfect evening alone with me look like?', 'What is one thing you have been shy to ask me for?', 'When do you feel most attractive?',
+  'What kind of touch means the most to you on an ordinary day?', 'Morning, afternoon or night? And why?', 'What would make this week feel more romantic?',
+  'Is there something you would like us to try, or to stop?', 'What did I do early on that won you over?', 'How can I make it easier for you to tell me what you want?',
+]
+
 const DATE_IDEAS = [
   'Cook a meal neither of you has made before.', 'Take a walk with no phones and no destination.', 'Coffee and one question each: what are you hoping for this year?',
   'Go back to where you had your first date.', 'Watch the sunrise or the sunset with something warm to drink.', 'Pick a book of the Bible and read a chapter out loud to each other.',
@@ -412,6 +421,7 @@ function WeekTab({ state, act, busy, error, onUnlock, onDates }) {
 const LISTS = {
   prayer: { title: 'Prayer', lead: 'What you are asking God for, together.', placeholder: 'Add a prayer request', add: 'Add request', empty: 'Nothing here yet. Add the first thing you want your spouse praying about.', done: 'Answered', doneCta: 'Mark answered', undo: 'Not yet answered', doneHead: 'Answered prayers', notePrompt: 'How did God answer? (optional)' },
   thanks: { title: 'Thank-You Notes', lead: 'Small thanks, said while you remember them.', placeholder: 'Thank your spouse for something', add: 'Leave note', empty: 'No notes yet. Thank your spouse for one ordinary thing today.' },
+  intimate: { title: 'Just Us', lead: 'Notes for the two of you only: flirting, desire, and the conversations that are easier to start in writing. Desire between a husband and wife is God\u2019s good gift.', placeholder: 'Write something for your spouse only', add: 'Send', empty: 'Nothing here yet. Say the thing you have been thinking, or tap for a question to ask.' },
   date: { title: 'Date Ideas', lead: 'A running list, so "what do you want to do?" has an answer.', placeholder: 'Add a date idea', add: 'Add idea', empty: 'No ideas yet. Add one, or tap for a suggestion.', done: 'Done', doneCta: 'We did this', undo: 'Do it again', doneHead: 'Dates you have had', notePrompt: 'A line to remember it by (optional)' },
 }
 
@@ -429,7 +439,7 @@ function Item({ it, kind, spouseName, act, busy }) {
         <span style={{ flex: 1, minWidth: 90, fontSize: 14.5, color: 'var(--muted)' }}>{it.by_me ? 'You' : spouseName} · {dateText(it.created_at)}</span>
         {L.doneCta && !it.done_at && !marking && <button type="button" onClick={() => setMarking(true)} style={small}>{L.doneCta}</button>}
         {L.doneCta && it.done_at && <button type="button" disabled={busy} onClick={() => act('at_update_item', { p_id: it.id, p_done: false })} style={small}>{L.undo}</button>}
-        {it.by_me && !removing && <button type="button" aria-label="Delete this entry" onClick={() => setRemoving(true)} style={{ ...small, color: 'var(--muted)' }}>Delete</button>}
+        {(it.by_me || kind === 'intimate') && !removing && <button type="button" aria-label="Delete this entry" onClick={() => setRemoving(true)} style={{ ...small, color: 'var(--muted)' }}>Delete</button>}
       </div>
       {marking && (
         <div style={{ display: 'grid', gap: 8 }}>
@@ -459,7 +469,8 @@ function ListTab({ kind, state, act, busy, error, bare = false }) {
   const items = state.items.filter((i) => i.kind === kind)
   const open = items.filter((i) => !i.done_at), done = items.filter((i) => i.done_at)
   const add = (e) => { e.preventDefault(); if (!has(text)) return; act('at_add_item', { p_kind: kind, p_body: text }).then((ok) => { if (ok) setText('') }) }
-  const suggest = () => setText(DATE_IDEAS[Math.floor(Math.random() * DATE_IDEAS.length)])
+  const pool = kind === 'intimate' ? JUST_US_QUESTIONS : DATE_IDEAS
+  const suggest = () => setText(pool[Math.floor(Math.random() * pool.length)])
   return (
     <div style={{ display: 'grid', gap: 16 }} className={bare ? undefined : 'fu'} data-list={kind}>
       {bare ? <p style={{ color: 'var(--muted)' }}>{L.lead}</p> : (
@@ -471,10 +482,10 @@ function ListTab({ kind, state, act, busy, error, bare = false }) {
       <form onSubmit={add} style={{ ...card, display: 'grid', gap: 10 }}>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={2000} placeholder={L.placeholder} aria-label={L.placeholder} style={{ ...field, resize: 'vertical' }} />
         <div style={{ display: 'flex', gap: 10 }}>
-          {kind === 'date' && <button type="button" onClick={suggest} style={{ ...secondary, flex: 1, padding: '12px 10px', fontSize: 15 }}>Suggest one</button>}
+          {(kind === 'date' || kind === 'intimate') && <button type="button" onClick={suggest} style={{ ...secondary, flex: 1, padding: '12px 10px', fontSize: 15 }}>{kind === 'intimate' ? 'Ask a question' : 'Suggest one'}</button>}
           <button type="submit" disabled={!has(text) || busy} style={{ ...primary, flex: 1, padding: '12px 10px', fontSize: 15, opacity: !has(text) || busy ? 0.55 : 1 }}>{L.add}</button>
         </div>
-        {spouse && <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>{spouseName} is notified that you added something, not what it says.</p>}
+        {spouse && <p style={{ fontSize: 14.5, color: 'var(--muted)' }}>{kind === 'intimate' ? `${spouseName} is told a private note is waiting, never what it says. Either of you can delete any note here.` : `${spouseName} is notified that you added something, not what it says.`}</p>}
       </form>
       {error && <Notice tone="error">{error}</Notice>}
       {items.length === 0 && <p style={{ color: 'var(--muted)', textAlign: 'center', padding: '18px 8px' }}>{L.empty}</p>}
@@ -645,6 +656,47 @@ function CalendarView({ state, act, busy, error }) {
   )
 }
 
+// The Notes tab holds two things: thank-you notes, and Just Us, the private notes between husband and wife.
+// Just Us stays covered until it is tapped, and covers itself again whenever the app leaves the screen, so it is
+// not on show if someone else picks up the phone. (A cover, not a lock: anyone signed in as you can open it.)
+function NotesTab(props) {
+  const [view, setView] = useState('thanks')
+  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const hide = () => { if (document.visibilityState !== 'visible') setOpen(false) }
+    document.addEventListener('visibilitychange', hide)
+    return () => document.removeEventListener('visibilitychange', hide)
+  }, [])
+  const waiting = props.state.items.filter((i) => i.kind === 'intimate').length
+  const seg = (id, label) => (
+    <button type="button" role="tab" aria-selected={view === id} onClick={() => { setView(id); setOpen(false) }}
+      style={{ flex: 1, padding: '10px 8px', borderRadius: 10, border: 'none', fontSize: 16, background: view === id ? 'var(--ink)' : 'transparent', color: view === id ? '#fff' : 'var(--muted)' }}>{label}</button>
+  )
+  return (
+    <div style={{ display: 'grid', gap: 16 }} className="fu" data-notes-tab>
+      <h1 style={{ ...h2, fontSize: 26 }}>Notes</h1>
+      <div role="tablist" style={{ display: 'flex', gap: 4, background: 'var(--wash)', borderRadius: 12, padding: 4 }}>
+        {seg('thanks', 'Thank-you')}{seg('intimate', 'Just Us')}
+      </div>
+      {view === 'thanks' && <ListTab kind="thanks" bare {...props} />}
+      {view === 'intimate' && !open && (
+        <section style={{ ...card, textAlign: 'center', display: 'grid', gap: 12, padding: '30px 20px' }} data-just-us-cover>
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--clay)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ justifySelf: 'center' }}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+          <div style={{ ...h2, fontSize: 21 }}>Just Us</div>
+          <p style={{ color: 'var(--muted)' }}>Private notes between husband and wife. {waiting ? `${waiting} here.` : 'Nothing here yet.'} Kept covered until you open it.</p>
+          <button type="button" onClick={() => setOpen(true)} style={primary}>Open</button>
+        </section>
+      )}
+      {view === 'intimate' && open && (
+        <>
+          <ListTab kind="intimate" bare {...props} />
+          <button type="button" onClick={() => setOpen(false)} style={{ ...quiet, justifySelf: 'center', color: 'var(--muted)' }}>Cover this again</button>
+        </>
+      )}
+    </div>
+  )
+}
+
 // The Dates tab holds two things: the calendar of important dates, and the running list of date ideas.
 function DatesTab(props) {
   const [view, setView] = useState('calendar')
@@ -795,7 +847,8 @@ export default function Together({ state, setState, reload, onUnlock, onSignOut,
     <div style={{ minHeight: '100vh' }}>
       <main style={{ maxWidth: 620, margin: '0 auto', padding: 'calc(var(--safe-top) + 22px) 18px calc(env(safe-area-inset-bottom, 0px) + 104px)' }}>
         {tab === 'week' && <WeekTab {...shared} onUnlock={onUnlock} onDates={() => go('date')} />}
-        {(tab === 'prayer' || tab === 'thanks') && <ListTab key={tab} kind={tab} {...shared} />}
+        {tab === 'prayer' && <ListTab key={tab} kind={tab} {...shared} />}
+        {tab === 'thanks' && <NotesTab {...shared} />}
         {tab === 'date' && <DatesTab {...shared} />}
         {tab === 'more' && <MoreTab {...shared} onUnlock={onUnlock} onSignOut={onSignOut} />}
       </main>

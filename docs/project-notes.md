@@ -4,7 +4,7 @@ A weekly check-in for Christian married couples. Anthony's idea came from a prin
 copies nothing from it** (original prompts, structure and name; Scripture is the BSB).
 Decisions (Anthony, 2026-12-23): name **Anchored Together**; **$49.99 once per couple; week 1 free**; a deeper
 reflection for each week; a **Contents** page; **weeks stay one at a time** (he likes that); a **calendar of important
-dates**; a **page on eloraradiance.com**.
+dates**; a **page on eloraradiance.com**; an **intimate section** ("naughty messages, bedroom talk"), built as **Just Us**.
 
 ## Status
 - **App live at https://together.eloraradiance.com** (Vercel project `anchored-together`, created by Anthony; domain
@@ -41,7 +41,12 @@ dates**; a **page on eloraradiance.com**.
     anniversary", "Turns 40"). Past one-time dates fold under "Past dates". Dates within 7 days show on the Week tab.
 - Shared lists: prayer (mark answered, with a note), thank-you notes, date ideas (mark done; "Suggest one").
   Only the writer can edit or delete a list entry.
-- **Free:** week 1, the lists and the calendar. **Paid:** weeks 2–52. Either spouse's purchase unlocks both.
+- **Notes tab** has two parts: **Thank-you** and **Just Us** (private notes between husband and wife, kind `intimate`).
+  Just Us is words only (no photos), stays covered until tapped and covers itself when the app leaves the screen (a
+  cover, not a lock). "Ask a question" offers 16 conversation starters, written warm and plain, not explicit; what
+  the couple writes is their own. Either spouse can delete any private note. All private notes are removed if either
+  spouse leaves the couple or deletes their account. Notification: "Your wife left you a private note."
+- **Free:** week 1, the lists, Just Us and the calendar. **Paid:** weeks 2–52. Either spouse's purchase unlocks both.
   All-Access members and `comp_access` rows with `at` in `apps` are also unlocked.
 
 ## Content files
@@ -95,8 +100,9 @@ dates**; a **page on eloraradiance.com**.
 ## Tested
 - Database, as real users in rolled-back transactions: 31 checks on the core (sealed answers, strangers refused,
   third person can't join, week 2 locked unpaid, spouse's purchase unlocks both, tables and internal functions not
-  callable) and 12 on dates (stranger refused, either spouse edits, next-occurrence maths incl. Feb 29).
-- Browser (`npm test`), two spouses on two devices with a stand-in database: 62 checks, all passing.
+  callable), 12 on dates (stranger refused, either spouse edits, next-occurrence maths incl. Feb 29) and 7 on private
+  notes (stranger can't read or delete, either spouse deletes, removed when a spouse leaves).
+- Browser (`npm test`), two spouses on two devices with a stand-in database: 70 checks, all passing.
 - Website: new page and homepage render with no errors, no broken images and no sideways scroll at phone and
   desktop widths; homepage menu fits one row at 1440px with the real fonts; live page answers.
 - Live: Anthony opened the app on iPad and iPhone and started Week 1.
@@ -108,5 +114,6 @@ dates**; a **page on eloraradiance.com**.
 - **Giving line:** not shown. The 10% commitment names specific apps; Anthony decides whether it covers this one.
 - **All-Access:** the app unlocks for All-Access members (assumed from "every paid app"); not confirmed, not advertised.
 - Free lists and calendar stay free after week 1 (Anthony may want them locked).
+- Just Us has no passcode; a PIN or Face ID lock is possible later (Face ID needs the App Store version).
 - Read-ahead preview of future weeks: discussed, not built (try the pacing first).
 - App Store version: not started (would need in-app purchase and Apple push).
