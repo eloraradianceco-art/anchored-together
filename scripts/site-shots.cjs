@@ -36,7 +36,8 @@ const server = http.createServer((req, res) => {
 })
 const face = (family, pkg, w, style) => `@font-face{font-family:'${family}';font-style:${style};font-weight:${w};src:url(http://localhost:${PORT}/__font/${pkg}/files/${pkg}-latin-${w}-${style}.woff2) format('woff2')}`
 const CSS = [face('Cinzel', 'cinzel', 400, 'normal'), face('Cinzel', 'cinzel', 600, 'normal'), face('Cinzel', 'cinzel', 700, 'normal'),
-  ...[400, 500, 600].map((w) => face('EB Garamond', 'eb-garamond', w, 'normal')), face('EB Garamond', 'eb-garamond', 400, 'italic'), face('EB Garamond', 'eb-garamond', 500, 'italic')].join('\n')
+  ...[400, 500, 600].map((w) => face('EB Garamond', 'eb-garamond', w, 'normal')), face('EB Garamond', 'eb-garamond', 400, 'italic'), face('EB Garamond', 'eb-garamond', 500, 'italic'),
+  face('Cormorant Garamond', 'cormorant-garamond', 500, 'normal'), face('Cormorant Garamond', 'cormorant-garamond', 600, 'normal'), face('Cormorant Garamond', 'cormorant-garamond', 500, 'italic'), face('Cormorant Garamond', 'cormorant-garamond', 600, 'italic')].join('\n')
 ;(async () => {
   await new Promise((r) => server.listen(PORT, r))
   const b = await chromium.launch()

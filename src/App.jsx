@@ -10,10 +10,10 @@ class ErrorBoundary extends Component {
   static getDerivedStateFromError(error) { return { error } }
   render() {
     if (this.state.error) return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 14, padding: 24, textAlign: 'center' }}>
-        <div style={{ fontFamily: "'Cinzel',Georgia,serif", letterSpacing: '0.08em', color: 'var(--clay-d)' }}>Something went wrong</div>
-        <div style={{ color: 'var(--muted)', maxWidth: 360 }}>Nothing you saved was lost. Reload to carry on.</div>
-        <button onClick={() => window.location.reload()} style={{ background: 'var(--clay)', color: '#fff', border: 'none', borderRadius: 12, padding: '12px 22px', fontSize: 16 }}>Reload</button>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 14, padding: 24, textAlign: 'center', background: '#141D29', color: '#DDD6C7' }}>
+        <div style={{ fontFamily: "'Cormorant Garamond',Georgia,serif", fontSize: 26, fontWeight: 600, color: '#F3EDE0' }}>Something went wrong</div>
+        <div style={{ maxWidth: 360 }}>Nothing you saved was lost. Reload to carry on.</div>
+        <button onClick={() => window.location.reload()} style={{ background: '#D3B67C', color: '#141D29', border: 'none', borderRadius: 12, padding: '12px 22px', fontSize: 16, fontWeight: 600 }}>Reload</button>
       </div>
     )
     return this.props.children
@@ -119,10 +119,10 @@ function AppInner() {
   }
 
   if (!state) return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 14, padding: 24, textAlign: 'center' }}>
-      <div style={{ color: 'var(--muted)', maxWidth: 340 }}>{loadError || "We couldn't load your account."}</div>
-      <button onClick={() => { setLoading(true); load() }} style={{ background: 'var(--clay)', color: '#fff', border: 'none', borderRadius: 12, padding: '12px 22px', fontSize: 16 }}>Try again</button>
-      <button onClick={signOut} style={{ background: 'none', border: 'none', color: 'var(--clay-d)', textDecoration: 'underline', fontSize: 15 }}>Sign out</button>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 14, padding: 24, textAlign: 'center', background: '#141D29', color: '#DDD6C7' }}>
+      <div style={{ maxWidth: 340 }}>{loadError || "We couldn't load your account."}</div>
+      <button onClick={() => { setLoading(true); load() }} style={{ background: '#D3B67C', color: '#141D29', border: 'none', borderRadius: 12, padding: '12px 22px', fontSize: 16, fontWeight: 600 }}>Try again</button>
+      <button onClick={signOut} style={{ background: 'none', border: 'none', color: '#D3B67C', textDecoration: 'underline', fontSize: 15 }}>Sign out</button>
     </div>
   )
 
@@ -143,10 +143,10 @@ export default function App() {
 
 function LoadingScreen({ message }) {
   return (
-    <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', textAlign: 'center', background: 'var(--bg)' }}>
-      <img src="/icon-192.png" alt="" width="72" height="72" style={{ borderRadius: 16, marginBottom: 18, boxShadow: '0 6px 22px rgba(34,48,63,0.18)' }} />
-      <div style={{ fontFamily: "'Cinzel',Georgia,serif", color: 'var(--gold)', fontSize: 12, fontWeight: 700, letterSpacing: '0.15em', textTransform: 'uppercase', marginBottom: 8 }}>Anchored Together</div>
-      <div style={{ color: 'var(--muted)', fontSize: 16 }}>{message || 'Opening…'}</div>
+    <div style={{ position: 'fixed', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', textAlign: 'center', background: 'radial-gradient(120% 90% at 50% 20%, #24344A 0%, #141D29 70%)' }}>
+      <svg width="74" height="46" viewBox="0 0 50 31" fill="none" stroke="#D3B67C" strokeWidth="2.2" aria-hidden="true" style={{ marginBottom: 18 }}><circle cx="17.5" cy="15.5" r="13" /><circle cx="32.5" cy="15.5" r="13" /></svg>
+      <div style={{ fontFamily: "'Cormorant Garamond',Georgia,serif", color: '#F3EDE0', fontSize: 28, fontWeight: 600, marginBottom: 6 }}>Anchored Together</div>
+      <div style={{ color: '#9BA5AF', fontSize: 16, fontStyle: 'italic' }}>{message || 'Opening…'}</div>
     </div>
   )
 }

@@ -2,27 +2,27 @@ import { useState, useEffect } from "react"
 import { supabase } from "../supabaseClient"
 
 const C = {
-  bg: "#FBF7F0",
-  bgMid: "#F4ECDF",
-  gold: "#8A6A2F",
-  goldB: "#E3D8C5",
-  goldF: "rgba(169,130,63,0.08)",
-  red: "#A8503A",
-  redL: "#9B3B28",
-  redB: "#A8503A",
-  redF: "#A8503A",
-  green: "#3F6B52",
-  greenB: "rgba(63,107,82,0.35)",
-  greenF: "rgba(63,107,82,0.08)",
-  cream: "#22303F",
-  text: "#22303F",
-  muted: "#5E6B78",
-  dim: "#7A8591",
-  border: "#D9CDB8",
+  bg: "#141D29",
+  bgMid: "#1B2636",
+  gold: "#D3B67C",
+  goldB: "rgba(211,182,124,0.3)",
+  goldF: "rgba(211,182,124,0.08)",
+  red: "#D3B67C",
+  redL: "#F0B4BC",
+  redB: "#D3B67C",
+  redF: "#D3B67C",
+  green: "#BFE0CB",
+  greenB: "rgba(120,170,140,0.45)",
+  greenF: "rgba(120,170,140,0.14)",
+  cream: "#F3EDE0",
+  text: "#DDD6C7",
+  muted: "#9BA5AF",
+  dim: "#8892A0",
+  border: "rgba(211,182,124,0.3)",
 }
 
 const INP = {
-  width: "100%", background: "#FFFFFF",
+  width: "100%", background: "rgba(255,255,255,0.07)",
   border: `1px solid ${C.border}`, borderRadius: 8,
   color: C.cream, fontSize: 16, padding: "12px 14px", outline: "none",
   fontFamily: "EB Garamond,Georgia,serif", marginBottom: 12,
@@ -86,7 +86,7 @@ export default function ResetPassword() {
       <div style={{ fontSize: 12, color: C.muted, letterSpacing: "0.14em", textTransform: "uppercase", marginBottom: 28 }}>Reset Your Password</div>
 
       <div style={{
-        background: "#FFFFFF", border: `1px solid ${C.goldB}`,
+        background: "rgba(255,255,255,0.07)", border: `1px solid ${C.goldB}`,
         borderRadius: 16, padding: "32px", width: "100%", maxWidth: 400,
       }}>
         {!sessionReady ? (
@@ -99,7 +99,7 @@ export default function ResetPassword() {
           <div>
             <p style={{ color: C.muted, fontSize: 15, lineHeight: 1.7, marginBottom: 20, textAlign: "center", fontStyle: "italic" }}>Choose a new password for your account.</p>
 
-            {error && (<div style={{ background: "rgba(168,80,58,0.08)", border: "1px solid rgba(168,80,58,0.4)", borderRadius: 8, padding: "10px 14px", marginBottom: 14, fontSize: 15, color: C.redL, textAlign: "center" }}>{error}</div>)}
+            {error && (<div style={{ background: "rgba(196,90,104,0.14)", border: "1px solid rgba(196,90,104,0.5)", borderRadius: 8, padding: "10px 14px", marginBottom: 14, fontSize: 15, color: C.redL, textAlign: "center" }}>{error}</div>)}
             {message && (<div style={{ background: C.greenF, border: `1px solid ${C.greenB}`, borderRadius: 8, padding: "10px 14px", marginBottom: 14, fontSize: 13, color: C.green, textAlign: "center" }}>{message}</div>)}
 
             <label style={LBL}>New Password</label>
@@ -110,7 +110,7 @@ export default function ResetPassword() {
             <button onClick={handleReset} disabled={loading} style={{
               width: "100%",
               background: `linear-gradient(135deg, ${C.redB}, ${C.redF})`,
-              border: `1px solid ${C.redB}`, color: "#FFFFFF", padding: "13px",
+              border: `1px solid ${C.redB}`, color: "#141D29", padding: "13px",
               borderRadius: 8, cursor: "pointer", fontSize: 14,
               fontFamily: "Cinzel,serif", letterSpacing: "0.1em", opacity: loading ? 0.7 : 1,
             }}>{loading ? "Updating..." : "Update Password"}</button>

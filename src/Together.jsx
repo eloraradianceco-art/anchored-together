@@ -13,7 +13,12 @@ import NotifySettings from './components/NotifySettings'
 import AccountPrivacy from './components/AccountPrivacy'
 import ScriptureCredits from './components/ScriptureCredits'
 
-const DISPLAY = "'Cinzel',Georgia,serif"
+// Type: Cormorant Garamond for titles and Scripture, EB Garamond for reading and writing, the device's own
+// sans for buttons, tabs and small labels. Colour: midnight navy and gold foil for the cover and the frame,
+// vellum for the pages you read and write on, wine for the few things that need attention.
+const DISPLAY = "'Cormorant Garamond','EB Garamond',Georgia,serif"
+const UI = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif"
+const FOIL = '#D3B67C', IVORY = '#F3EDE0'
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const SIX_DAYS = 6 * 24 * 60 * 60 * 1000
 const weekOf = (n) => WEEKS.find((w) => w.n === n) || WEEKS[0]
@@ -39,26 +44,49 @@ const DATE_IDEAS = [
 ]
 
 // ── small pieces ───────────────────────────────────────────────────────────────────────────────
-const card = { background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 16, padding: '18px 18px', boxShadow: '0 1px 2px rgba(34,48,63,0.05)' }
-const eyebrow = { fontFamily: DISPLAY, fontSize: 11.5, letterSpacing: '0.16em', textTransform: 'uppercase', color: 'var(--gold)' }
-const h2 = { fontFamily: DISPLAY, fontSize: 22, fontWeight: 600, letterSpacing: '0.03em', lineHeight: 1.25, color: 'var(--ink)' }
-const primary = { display: 'block', width: '100%', background: 'var(--clay)', color: '#fff', border: '1px solid var(--clay)', borderRadius: 14, padding: '15px 20px', fontSize: 17, fontFamily: DISPLAY, letterSpacing: '0.06em', textAlign: 'center' }
-const secondary = { ...primary, background: 'transparent', color: 'var(--clay-d)', border: '1px solid #D9B8AC' }
-const quiet = { background: 'none', border: 'none', color: 'var(--clay-d)', textDecoration: 'underline', textUnderlineOffset: 3, fontSize: 16, padding: '8px 4px' }
-const field = { width: '100%', background: '#fff', border: '1px solid #CFC3AE', borderRadius: 12, padding: '12px 14px', lineHeight: 1.5 }
+const card = { background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 14, padding: '18px 18px', boxShadow: '0 1px 0 rgba(22,32,46,0.03), 0 8px 24px -18px rgba(22,32,46,0.35)' }
+const eyebrow = { fontStyle: 'italic', fontSize: 16, color: 'var(--gold)' }
+const h2 = { fontFamily: DISPLAY, fontSize: 25, fontWeight: 600, lineHeight: 1.15, color: 'var(--ink)' }
+const primary = { display: 'block', width: '100%', background: 'var(--navy)', color: IVORY, border: '1px solid var(--navy)', borderRadius: 12, padding: '15px 20px', fontSize: 16, fontFamily: UI, fontWeight: 600, letterSpacing: '0.01em', textAlign: 'center', boxShadow: 'inset 0 0 0 1px rgba(211,182,124,0.35)' }
+const secondary = { ...primary, background: 'transparent', color: 'var(--navy)', border: '1px solid rgba(22,32,46,0.3)', boxShadow: 'none' }
+const quiet = { background: 'none', border: 'none', color: 'var(--wine)', textDecoration: 'underline', textUnderlineOffset: 3, fontSize: 16, padding: '8px 4px' }
+const field = { width: '100%', background: '#fff', border: '1px solid #D6CCB8', borderRadius: 10, padding: '12px 14px', lineHeight: 1.5 }
+// Writing lines, like a page: one rule under every line of the answer.
+const ruled = { width: '100%', border: 'none', borderRadius: 0, padding: '0 2px', fontSize: 18.5, lineHeight: '32px', minHeight: 97, resize: 'vertical', background: 'repeating-linear-gradient(transparent, transparent 31px, #DDD3BF 31px, #DDD3BF 32px)', backgroundAttachment: 'local', color: 'var(--ink)' }
+
+// The navy band across the top of every screen: the cover of the book. It runs edge to edge (and under the
+// status bar), while what is inside it lines up with the page below.
+function Band({ children, tall = false }) {
+  return (
+    <div data-band style={{ background: 'radial-gradient(120% 150% at 50% 0%, #24344A 0%, #141D29 72%)', color: IVORY, marginLeft: 'calc(50% - 50vw)', marginRight: 'calc(50% - 50vw)',
+      padding: `calc(var(--safe-top) + ${tall ? 18 : 14}px) max(18px, calc(50vw - 292px)) ${tall ? 26 : 18}px`, borderBottom: '1px solid rgba(211,182,124,0.45)' }}>
+      {children}
+    </div>
+  )
+}
+const bandTitle = { fontFamily: DISPLAY, fontWeight: 600, fontSize: 34, lineHeight: 1.1, color: IVORY }
+const bandNote = { fontStyle: 'italic', fontSize: 16.5, color: FOIL }
+// Two linked rings, the app's mark.
+function Rings({ size = 40, color = FOIL }) {
+  return <svg width={size} height={size * 0.62} viewBox="0 0 50 31" fill="none" stroke={color} strokeWidth="2.4" aria-hidden="true"><circle cx="17.5" cy="15.5" r="13" /><circle cx="32.5" cy="15.5" r="13" /></svg>
+}
 
 function Notice({ tone = 'ok', children }) {
-  const c = tone === 'error' ? { bg: 'rgba(168,80,58,0.08)', b: 'rgba(168,80,58,0.4)', t: '#8F3A26' } : { bg: 'rgba(63,107,82,0.08)', b: 'rgba(63,107,82,0.35)', t: '#2F5740' }
-  return <div role={tone === 'error' ? 'alert' : 'status'} style={{ background: c.bg, border: `1px solid ${c.b}`, color: c.t, borderRadius: 12, padding: '12px 14px', fontSize: 16, lineHeight: 1.5 }}>{children}</div>
+  const c = tone === 'error' ? { bg: 'rgba(124,45,58,0.07)', b: 'rgba(124,45,58,0.4)', t: '#6A2431' } : { bg: 'rgba(63,107,82,0.08)', b: 'rgba(63,107,82,0.35)', t: '#2F5740' }
+  return <div role={tone === 'error' ? 'alert' : 'status'} style={{ background: c.bg, border: `1px solid ${c.b}`, color: c.t, borderRadius: 10, padding: '12px 14px', fontSize: 16.5, lineHeight: 1.5 }}>{children}</div>
 }
 
 function Verse({ week }) {
   return (
-    <figure style={{ ...card, background: 'var(--wash)', borderColor: '#E6D9C2', margin: 0 }}>
-      <blockquote style={{ fontSize: 20, lineHeight: 1.6, fontStyle: 'italic', color: 'var(--ink)' }}>“{VERSES[week.ref]}”</blockquote>
-      <figcaption style={{ ...eyebrow, marginTop: 10 }}>{week.ref} · BSB</figcaption>
+    <figure style={{ margin: '18px 0 0', paddingTop: 16, borderTop: '1px solid rgba(211,182,124,0.4)' }}>
+      <blockquote style={{ fontFamily: DISPLAY, fontSize: 23, lineHeight: 1.42, fontStyle: 'italic', fontWeight: 500, color: IVORY }}>“{VERSES[week.ref]}”</blockquote>
+      <figcaption style={{ ...bandNote, fontSize: 15.5, marginTop: 10 }}>{week.ref.replace(/[ab]$/, '')}, Berean Standard Bible</figcaption>
     </figure>
   )
+}
+// How far through the year: a gold line.
+function YearLine({ n }) {
+  return <div role="img" aria-label={`Week ${n} of 52`} style={{ height: 2, background: 'rgba(243,237,224,0.16)', borderRadius: 2, marginTop: 18 }}><div style={{ width: `${Math.round((n / 52) * 100)}%`, height: 2, background: FOIL, borderRadius: 2 }} /></div>
 }
 
 // The week's thought (one short paragraph, in bold type) and the longer reflection under it.
@@ -66,9 +94,8 @@ function Reflection({ week }) {
   const more = REFLECTIONS[week.n] || []
   return (
     <section data-reflection style={{ display: 'grid', gap: 12 }}>
-      <div style={eyebrow}>Reflection</div>
-      <p style={{ fontSize: 20, lineHeight: 1.55, fontWeight: 500 }}>{week.thought}</p>
-      {more.map((p, i) => <p key={i} style={{ fontSize: 18.5, lineHeight: 1.65, color: '#33414F' }}>{p}</p>)}
+      <p style={{ fontFamily: DISPLAY, fontSize: 24, lineHeight: 1.36, fontWeight: 500, marginTop: 6 }}>{week.thought}</p>
+      {more.map((p, i) => <p key={i} style={{ fontSize: 18.5, lineHeight: 1.68, color: '#2F3B48' }}>{p}</p>)}
     </section>
   )
 }
@@ -90,13 +117,16 @@ function Setup({ act, busy, error, inviteCode, email, onSignOut }) {
   }
   const ready = has(name) && (mode === 'start' ? !!role : code.replace(/[^A-Za-z0-9]/g, '').length === 6)
   return (
-    <main style={{ maxWidth: 480, margin: '0 auto', padding: 'calc(var(--safe-top) + 28px) 18px 40px' }} data-setup>
-      <div style={{ textAlign: 'center', marginBottom: 22 }}>
-        <img src="/icon-192.png" alt="" width="60" height="60" style={{ borderRadius: 14, marginBottom: 12 }} />
-        <div style={eyebrow}>Anchored Together</div>
-        <h1 style={{ ...h2, fontSize: 26, marginTop: 6 }}>First, the two of you</h1>
-        <p style={{ color: 'var(--muted)', marginTop: 8 }}>Each of you has your own account. One starts, the other joins with a code.</p>
-      </div>
+    <main style={{ maxWidth: 620, margin: '0 auto', padding: '0 18px 40px' }} data-setup>
+      <Band tall>
+        <div style={{ textAlign: 'center', padding: '14px 0 6px' }}>
+          <Rings size={54} />
+          <div style={{ ...bandNote, marginTop: 12 }}>Anchored Together</div>
+          <h1 style={{ ...bandTitle, marginTop: 4 }}>First, the two of you</h1>
+          <p style={{ color: 'rgba(243,237,224,0.78)', marginTop: 10 }}>Each of you has your own account. One starts, the other joins with a code.</p>
+        </div>
+      </Band>
+      <div style={{ height: 20 }} />
       <div role="tablist" style={{ display: 'flex', gap: 4, background: 'var(--wash)', borderRadius: 12, padding: 4, marginBottom: 16 }}>
         {tab('start', 'Start our couple')}{tab('join', 'I have a code')}
       </div>
@@ -105,7 +135,7 @@ function Setup({ act, busy, error, inviteCode, email, onSignOut }) {
           <label style={{ display: 'grid', gap: 6 }}>
             <span style={{ fontSize: 16 }}>Code from your spouse</span>
             <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="6 letters and numbers" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={8}
-              style={{ ...field, letterSpacing: '0.25em', fontFamily: DISPLAY, fontSize: 20, textAlign: 'center' }} />
+              style={{ ...field, letterSpacing: '0.3em', fontFamily: UI, fontWeight: 600, fontSize: 20, textAlign: 'center' }} />
           </label>
         )}
         <label style={{ display: 'grid', gap: 6 }}>
@@ -118,7 +148,7 @@ function Setup({ act, busy, error, inviteCode, email, onSignOut }) {
             <div style={{ display: 'flex', gap: 10 }}>
               {['husband', 'wife'].map((r) => (
                 <button key={r} type="button" aria-pressed={role === r} onClick={() => setRole(r)}
-                  style={{ flex: 1, padding: '13px 10px', borderRadius: 12, fontSize: 17, textTransform: 'capitalize', border: `1px solid ${role === r ? 'var(--ink)' : '#CFC3AE'}`, background: role === r ? 'var(--ink)' : '#fff', color: role === r ? '#fff' : 'var(--ink)' }}>{r}</button>
+                  style={{ flex: 1, padding: '13px 10px', borderRadius: 12, fontSize: 17, textTransform: 'capitalize', border: `1px solid ${role === r ? 'var(--ink)' : '#D6CCB8'}`, background: role === r ? 'var(--ink)' : '#fff', color: role === r ? '#fff' : 'var(--ink)' }}>{r}</button>
               ))}
             </div>
           </fieldset>
@@ -142,9 +172,9 @@ function Invite({ code }) {
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 2500) } catch { /* shown below */ }
   }
   return (
-    <section style={{ ...card, borderColor: '#D9B8AC', textAlign: 'center' }} data-invite>
+    <section style={{ ...card, borderColor: '#D8C7A6', textAlign: 'center' }} data-invite>
       <div style={eyebrow}>Invite your spouse</div>
-      <div style={{ fontFamily: DISPLAY, fontSize: 34, letterSpacing: '0.3em', margin: '10px 0 6px', paddingLeft: '0.3em' }} aria-label={`Your code is ${code.split('').join(' ')}`}>{code}</div>
+      <div style={{ fontFamily: UI, fontWeight: 600, fontSize: 30, letterSpacing: '0.32em', margin: '10px 0 6px', paddingLeft: '0.32em' }} aria-label={`Your code is ${code.split('').join(' ')}`}>{code}</div>
       <p style={{ color: 'var(--muted)', fontSize: 16, marginBottom: 14 }}>They create their own account, then enter this code. The link fills it in for them.</p>
       <button type="button" onClick={share} style={primary}>{copied ? 'Copied' : 'Send the invitation'}</button>
     </section>
@@ -204,11 +234,11 @@ function CheckinForm({ ck, week, spouseName, spouseDone, onSave }) {
       {spouseDone && <Notice>{spouseName} has finished. Finish yours to open both.</Notice>}
       <p style={{ color: 'var(--muted)', fontSize: 16 }}>Answer on your own. {spouseName} can't see any of this until you have both finished.</p>
       {prompts.map((p, i) => (
-        <label key={p.key} style={{ ...card, display: 'grid', gap: 8 }}>
+        <label key={p.key} style={{ ...card, display: 'grid', gap: 6, padding: '18px 18px 20px' }}>
           <span style={eyebrow}>{i === 0 ? 'This week’s question' : p.label}</span>
-          <span style={{ fontSize: 19, lineHeight: 1.45 }}>{p.prompt}</span>
-          {p.hint && <span style={{ fontSize: 15, color: 'var(--muted)', fontStyle: 'italic' }}>{p.hint}</span>}
-          <textarea value={answers[p.key] || ''} onChange={(e) => change(p.key, e.target.value)} rows={3} maxLength={3000} aria-label={p.prompt} style={{ ...field, resize: 'vertical', minHeight: 88 }} />
+          <span style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 23, lineHeight: 1.25 }}>{p.prompt}</span>
+          {p.hint && <span style={{ fontSize: 15.5, color: 'var(--muted)', fontStyle: 'italic' }}>{p.hint}</span>}
+          <textarea value={answers[p.key] || ''} onChange={(e) => change(p.key, e.target.value)} rows={3} maxLength={3000} aria-label={p.prompt} className="ruled" style={{ ...ruled, marginTop: 4 }} />
         </label>
       ))}
       <div role="status" style={{ fontSize: 15, color: 'var(--muted)', textAlign: 'center', minHeight: 22 }}>{status}</div>
@@ -216,7 +246,7 @@ function CheckinForm({ ck, week, spouseName, spouseDone, onSave }) {
       {!confirming ? (
         <button type="button" disabled={filled === 0} onClick={() => setConfirming(true)} style={{ ...primary, opacity: filled === 0 ? 0.55 : 1 }}>Finish my check-in</button>
       ) : (
-        <div style={{ ...card, borderColor: '#D9B8AC', display: 'grid', gap: 12 }} data-confirm>
+        <div style={{ ...card, borderColor: '#D8C7A6', display: 'grid', gap: 12 }} data-confirm>
           <div style={{ fontSize: 18 }}>{filled < prompts.length ? `You answered ${filled} of ${prompts.length}. ` : ''}Once you finish, your answers are sealed and can't be changed.</div>
           <button type="button" disabled={busy} onClick={finish} style={primary}>{busy ? 'Sealing…' : 'Seal my answers'}</button>
           <button type="button" disabled={busy} onClick={() => setConfirming(false)} style={secondary}>Keep writing</button>
@@ -231,7 +261,7 @@ function Answers({ ck, week, myName, spouseName, both }) {
   const theirs = both ? (ck.spouse?.answers || {}) : null
   const line = (who, text, tint) => (
     <div style={{ borderLeft: `3px solid ${tint}`, paddingLeft: 12 }}>
-      <div style={{ fontSize: 13.5, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--muted)' }}>{who}</div>
+      <div style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, color: 'var(--muted)' }}>{who}</div>
       <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', color: has(text) ? 'var(--ink)' : 'var(--muted)', fontStyle: has(text) ? 'normal' : 'italic' }}>{has(text) ? text : 'Left blank'}</div>
     </div>
   )
@@ -241,17 +271,17 @@ function Answers({ ck, week, myName, spouseName, both }) {
         <section key={p.key} style={{ ...card, display: 'grid', gap: 12 }}>
           <div>
             <div style={eyebrow}>{i === 0 ? 'This week’s question' : p.label}</div>
-            <div style={{ fontSize: 18, lineHeight: 1.45, marginTop: 4 }}>{p.prompt}</div>
+            <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 22, lineHeight: 1.25, marginTop: 2 }}>{p.prompt}</div>
           </div>
           {line(theirs ? myName : 'You', mine[p.key], 'var(--gold)')}
-          {theirs && line(spouseName, theirs[p.key], 'var(--clay)')}
+          {theirs && line(spouseName, theirs[p.key], 'var(--wine)')}
         </section>
       ))}
     </div>
   )
 }
 
-function WeekView({ ck, state, act, busy, error, onUnlock, isCurrent }) {
+function WeekView({ ck, state, act, busy, error, onUnlock, isCurrent, bar, extras, onBack }) {
   const week = weekOf(ck.week), season = seasonOf(ck.week)
   const me = state.couple.members.find((m) => m.me), spouse = state.couple.members.find((m) => !m.me)
   const spouseName = spouse?.name || 'Your spouse'
@@ -261,19 +291,29 @@ function WeekView({ ck, state, act, busy, error, onUnlock, isCurrent }) {
   const next = () => { if (!state.paid) onUnlock(); else act('at_start_week') }
   const save = useCallback((answers, submit) => act('at_save_answers', { p_checkin: ck.id, p_answers: answers, p_submit: submit }, { quiet: !submit }), [act, ck.id])
   return (
-    <div style={{ display: 'grid', gap: 16 }} className="fu" data-week={ck.week}>
-      <header>
-        <div style={eyebrow}>Week {ck.week} of 52 · {season.name}</div>
-        <h1 style={{ ...h2, fontSize: 28, marginTop: 4 }}>{week.theme}</h1>
-      </header>
-      <Verse week={week} />
+    <div style={{ display: 'grid', gap: 18 }} data-week={ck.week}>
+      <Band tall>
+        {bar}
+        {onBack && <button type="button" onClick={onBack} style={{ ...quiet, color: FOIL, padding: '10px 0 0' }}>← Back to this week</button>}
+        <header style={{ marginTop: 22 }}>
+          <div style={bandNote}>Week {ck.week} of 52, {season.name}</div>
+          <h1 style={{ ...bandTitle, fontSize: 40, marginTop: 2 }}>{week.theme}</h1>
+        </header>
+        <Verse week={week} />
+        <YearLine n={ck.week} />
+      </Band>
+      {extras}
       <Reflection week={week} />
 
       {!mineDone && <CheckinForm key={ck.id} ck={ck} week={week} spouseName={spouseName} spouseDone={spouseDone} onSave={save} />}
 
       {mineDone && !both && (
         <>
-          <Notice>{spouse ? `Sealed. Your answers open when ${spouseName} finishes.` : 'Sealed. Your answers open when your spouse joins and finishes theirs.'}</Notice>
+          <section role="status" style={{ ...card, textAlign: 'center', display: 'grid', gap: 8, justifyItems: 'center', padding: '26px 20px' }} data-sealed>
+            <span style={{ width: 64, height: 64, borderRadius: '50%', background: 'radial-gradient(circle at 35% 30%, #2A3B52, #141D29)', display: 'grid', placeItems: 'center', boxShadow: '0 0 0 1px rgba(211,182,124,0.7), 0 0 0 5px rgba(211,182,124,0.14)' }}><Rings size={34} /></span>
+            <div style={{ ...h2, fontSize: 27 }}>Sealed</div>
+            <p style={{ color: 'var(--muted)', maxWidth: 340 }}>{spouse ? `Sealed. Your answers open when ${spouseName} finishes.` : 'Sealed. Your answers open when your spouse joins and finishes theirs.'}</p>
+          </section>
           <details>
             <summary style={{ ...quiet, display: 'inline-block' }}>Read what I wrote</summary>
             <div style={{ marginTop: 12 }}><Answers ck={ck} week={week} myName={me.name} spouseName={spouseName} both={false} /></div>
@@ -286,13 +326,13 @@ function WeekView({ ck, state, act, busy, error, onUnlock, isCurrent }) {
           <Notice>Both of you have finished. Sit down together and read these out loud.</Notice>
           <Answers ck={ck} week={week} myName={me.name} spouseName={spouseName} both />
           {WEEK_PROMPTS[week.n]?.deeper && (
-            <section style={{ ...card, borderColor: '#D9B8AC' }} data-deeper>
+            <section style={{ ...card, borderColor: '#D8C7A6' }} data-deeper>
               <div style={eyebrow}>Go deeper · talk, don’t type</div>
-              <p style={{ fontSize: 20, lineHeight: 1.5, marginTop: 6 }}>{WEEK_PROMPTS[week.n].deeper}</p>
+              <p style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 24, lineHeight: 1.28, marginTop: 6 }}>{WEEK_PROMPTS[week.n].deeper}</p>
               <p style={{ fontSize: 16, color: 'var(--muted)', marginTop: 10 }}>Ask each other out loud. Take turns, and let the answer be as long as it needs to be.</p>
             </section>
           )}
-          <section style={{ ...card, background: 'var(--wash)', borderColor: '#E6D9C2' }}>
+          <section style={{ ...card, background: 'var(--wash)', borderColor: '#E0D6C2', boxShadow: 'none' }}>
             <div style={eyebrow}>This week, together</div>
             <p style={{ fontSize: 19, marginTop: 6 }}>{week.step}</p>
             <p style={{ fontSize: 16, color: 'var(--muted)', marginTop: 10 }}>Then pray for what each of you asked. Out loud, even if it is short.</p>
@@ -326,19 +366,19 @@ function Contents({ state, onOpen, onClose, onUnlock }) {
     if (c) {
       if (c.mine?.submitted_at && c.spouse?.submitted) return { text: 'Opened together', color: 'var(--sage)' }
       if (c.mine?.submitted_at) return { text: 'Waiting on your spouse', color: 'var(--gold)' }
-      return { text: 'Yours to finish', color: 'var(--clay-d)' }
+      return { text: 'Yours to finish', color: 'var(--wine)' }
     }
     if (n > 1 && !state.paid) return { text: 'Locked', color: 'var(--muted)' }
     if (n === nextWeek) return { text: 'Next', color: 'var(--muted)' }
     return null
   }
   return (
-    <div style={{ display: 'grid', gap: 18 }} className="fu" data-contents>
-      <button type="button" onClick={onClose} style={{ ...quiet, justifySelf: 'start' }}>← Back to this week</button>
-      <header>
-        <h1 style={{ ...h2, fontSize: 26 }}>Contents</h1>
-        <p style={{ color: 'var(--muted)', marginTop: 4 }}>52 weeks in four seasons. {opened === 0 ? 'Your first week is waiting.' : `${opened} of 52 opened together.`}</p>
-      </header>
+    <div style={{ display: 'grid', gap: 18 }} data-contents>
+      <Band>
+        <button type="button" onClick={onClose} style={{ ...quiet, color: FOIL, padding: '0 0 10px' }}>← Back to this week</button>
+        <h1 style={bandTitle}>Contents</h1>
+        <p style={{ color: 'rgba(243,237,224,0.78)', marginTop: 6 }}>52 weeks in four seasons. {opened === 0 ? 'Your first week is waiting.' : `${opened} of 52 opened together.`}</p>
+      </Band>
       {SEASONS.map((season) => (
         <section key={season.name} data-season={season.name}>
           <div style={{ margin: '0 2px 8px' }}>
@@ -350,9 +390,9 @@ function Contents({ state, onOpen, onClose, onUnlock }) {
               const c = byWeek.get(w.n), st = statusOf(w.n)
               const inner = (
                 <>
-                  <span style={{ width: 30, flexShrink: 0, fontFamily: DISPLAY, color: 'var(--gold)', fontSize: 15, paddingTop: 2 }}>{w.n}</span>
+                  <span style={{ width: 30, flexShrink: 0, fontFamily: DISPLAY, fontWeight: 600, color: 'var(--gold)', fontSize: 21, lineHeight: 1.15 }}>{w.n}</span>
                   <span style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ display: 'block', fontSize: 18, color: c ? 'var(--ink)' : '#4A5866' }}>{w.theme}</span>
+                    <span style={{ display: 'block', fontFamily: DISPLAY, fontWeight: 600, fontSize: 21, lineHeight: 1.2, color: c ? 'var(--ink)' : '#55616D' }}>{w.theme}</span>
                     <span style={{ display: 'block', fontSize: 14.5, color: 'var(--muted)' }}>{w.ref.replace(/[ab]$/, '')}{st ? <span style={{ color: st.color }}> · {st.text}</span> : null}</span>
                   </span>
                   {c && <span aria-hidden="true" style={{ color: 'var(--muted)', alignSelf: 'center' }}>›</span>}
@@ -390,44 +430,50 @@ function WeekTab({ state, act, busy, error, onUnlock, onDates }) {
 
   if (contents) return <Contents state={state} onUnlock={onUnlock} onClose={() => { setContents(false); top() }} onOpen={(id) => { setOpenId(id); setContents(false); top() }} />
 
+  const bar = (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <Rings size={30} />
+      <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 21, color: IVORY, flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{spouse ? `${me.name} & ${spouse.name}` : me.name}</div>
+      <button type="button" onClick={() => { setContents(true); top() }} data-open-contents
+        style={{ background: 'rgba(243,237,224,0.08)', border: '1px solid rgba(211,182,124,0.5)', borderRadius: 999, padding: '7px 14px', fontFamily: UI, fontSize: 14, fontWeight: 500, color: IVORY, display: 'flex', alignItems: 'center', gap: 7 }}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg>
+        Contents
+      </button>
+    </div>
+  )
+  const soon = upcomingDates(state.dates).filter((x) => x.days <= 7).slice(0, 2)
+  const extras = (alone || soon.length > 0) ? (
+    <>
+      {alone && <Invite code={state.couple.code} />}
+      {soon.length > 0 && (
+        <button type="button" onClick={onDates} data-coming-up style={{ ...card, borderColor: '#D8C7A6', textAlign: 'left', display: 'grid', gap: 4, width: '100%' }}>
+          <span style={eyebrow}>Coming up</span>
+          {soon.map(({ d, days }) => <span key={d.id} style={{ fontSize: 18.5 }}>{d.title} <span style={{ color: 'var(--wine)', fontSize: 16 }}>· {whenText(days)}</span></span>)}
+        </button>
+      )}
+    </>
+  ) : null
+
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ ...eyebrow, color: 'var(--muted)', flex: 1, minWidth: 0 }}>{spouse ? `${me.name} & ${spouse.name}` : me.name}</div>
-        <button type="button" onClick={() => { setContents(true); top() }} data-open-contents
-          style={{ background: 'var(--card)', border: '1px solid var(--line)', borderRadius: 999, padding: '7px 14px', fontSize: 15, color: 'var(--ink)', display: 'flex', alignItems: 'center', gap: 7 }}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" /></svg>
-          Contents
-        </button>
-      </div>
-      {alone && <Invite code={state.couple.code} />}
-      {(() => {
-        const soon = upcomingDates(state.dates).filter((x) => x.days <= 7).slice(0, 2)
-        if (!soon.length) return null
-        return (
-          <button type="button" onClick={onDates} data-coming-up style={{ ...card, borderColor: '#D9B8AC', textAlign: 'left', display: 'grid', gap: 4, width: '100%' }}>
-            <span style={eyebrow}>Coming up</span>
-            {soon.map(({ d, days }) => <span key={d.id} style={{ fontSize: 18 }}>{d.title} <span style={{ color: 'var(--clay-d)', fontSize: 16 }}>· {whenText(days)}</span></span>)}
-          </button>
-        )
-      })()}
-
       {!current && (
-        <section style={{ display: 'grid', gap: 16 }} className="fu" data-start>
-          <header>
-            <div style={eyebrow}>Week 1 of 52 · Foundation</div>
-            <h1 style={{ ...h2, fontSize: 28, marginTop: 4 }}>{WEEKS[0].theme}</h1>
-          </header>
-          <Verse week={WEEKS[0]} />
-          <p style={{ fontSize: 19, lineHeight: 1.6 }}>Once a week you each answer six short prompts on your own. Nobody sees the other's answers until both are in. Then you open them together.</p>
+        <section style={{ display: 'grid', gap: 18 }} data-start>
+          <Band tall>
+            {bar}
+            <header style={{ marginTop: 22 }}>
+              <div style={bandNote}>Week 1 of 52, Foundation</div>
+              <h1 style={{ ...bandTitle, fontSize: 40, marginTop: 2 }}>{WEEKS[0].theme}</h1>
+            </header>
+            <Verse week={WEEKS[0]} />
+          </Band>
+          {extras}
+          <p style={{ fontFamily: DISPLAY, fontSize: 24, lineHeight: 1.36, fontWeight: 500 }}>Once a week you each answer six short prompts on your own. Nobody sees the other's answers until both are in. Then you open them together.</p>
           {error && <Notice tone="error">{error}</Notice>}
           <button type="button" disabled={busy} onClick={() => act('at_start_week')} style={primary}>{busy ? 'Opening…' : 'Begin Week 1'}</button>
         </section>
       )}
-
-      {shown && shown !== current && <button type="button" onClick={() => setOpenId(null)} style={{ ...quiet, justifySelf: 'start' }}>← Back to this week</button>}
-      {shown && <WeekView key={shown.id} ck={shown} state={state} act={act} busy={busy} error={error} onUnlock={onUnlock} isCurrent={shown === current} />}
-
+      {shown && <WeekView key={shown.id} ck={shown} state={state} act={act} busy={busy} error={error} onUnlock={onUnlock} isCurrent={shown === current}
+        bar={bar} extras={extras} onBack={shown !== current ? () => setOpenId(null) : null} />}
     </div>
   )
 }
@@ -445,7 +491,7 @@ function Item({ it, kind, spouseName, act, busy }) {
   const [marking, setMarking] = useState(false)
   const [note, setNote] = useState('')
   const [removing, setRemoving] = useState(false)
-  const small = { background: 'none', border: '1px solid var(--line)', borderRadius: 10, padding: '7px 12px', fontSize: 15, color: 'var(--ink)' }
+  const small = { background: 'none', border: '1px solid #D6CCB8', borderRadius: 9, padding: '7px 12px', fontFamily: UI, fontSize: 14, fontWeight: 500, color: 'var(--ink)' }
   return (
     <li style={{ ...card, display: 'grid', gap: 10, opacity: it.done_at ? 0.92 : 1 }} data-item={kind}>
       <div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', fontSize: 18 }}>{it.body}</div>
@@ -468,7 +514,7 @@ function Item({ it, kind, spouseName, act, busy }) {
       {removing && (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ flex: 1, fontSize: 16 }}>Delete this for both of you?</span>
-          <button type="button" disabled={busy} onClick={() => act('at_delete_item', { p_id: it.id })} style={{ ...small, background: 'var(--clay)', color: '#fff', borderColor: 'var(--clay)' }}>Delete</button>
+          <button type="button" disabled={busy} onClick={() => act('at_delete_item', { p_id: it.id })} style={{ ...small, background: 'var(--wine)', color: '#fff', borderColor: 'var(--wine)' }}>Delete</button>
           <button type="button" onClick={() => setRemoving(false)} style={small}>Keep</button>
         </div>
       )}
@@ -487,12 +533,12 @@ function ListTab({ kind, state, act, busy, error, bare = false }) {
   const pool = kind === 'intimate' ? JUST_US_QUESTIONS : DATE_IDEAS
   const suggest = () => setText(pool[Math.floor(Math.random() * pool.length)])
   return (
-    <div style={{ display: 'grid', gap: 16 }} className={bare ? undefined : 'fu'} data-list={kind}>
+    <div style={{ display: 'grid', gap: 16 }} data-list={kind}>
       {bare ? <p style={{ color: 'var(--muted)' }}>{L.lead}</p> : (
-        <header>
-          <h1 style={{ ...h2, fontSize: 26 }}>{L.title}</h1>
-          <p style={{ color: 'var(--muted)', marginTop: 4 }}>{L.lead}</p>
-        </header>
+        <Band>
+          <h1 style={bandTitle}>{L.title}</h1>
+          <p style={{ color: 'rgba(243,237,224,0.78)', marginTop: 6 }}>{L.lead}</p>
+        </Band>
       )}
       <form onSubmit={add} style={{ ...card, display: 'grid', gap: 10 }}>
         <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={2000} placeholder={L.placeholder} aria-label={L.placeholder} style={{ ...field, resize: 'vertical' }} />
@@ -566,7 +612,7 @@ function DateForm({ initial, onSave, onCancel, busy }) {
       <div role="group" aria-label="Kind of date" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {KINDS.map(([k, label]) => (
           <button key={k} type="button" aria-pressed={kind === k} onClick={() => pick(k)}
-            style={{ padding: '8px 13px', borderRadius: 999, fontSize: 15, border: `1px solid ${kind === k ? 'var(--ink)' : '#CFC3AE'}`, background: kind === k ? 'var(--ink)' : '#fff', color: kind === k ? '#fff' : 'var(--ink)' }}>{label}</button>
+            style={{ padding: '8px 13px', borderRadius: 999, fontSize: 15, border: `1px solid ${kind === k ? 'var(--ink)' : '#D6CCB8'}`, background: kind === k ? 'var(--ink)' : '#fff', color: kind === k ? '#fff' : 'var(--ink)' }}>{label}</button>
         ))}
       </div>
       <label style={{ display: 'grid', gap: 6 }}>
@@ -578,7 +624,7 @@ function DateForm({ initial, onSave, onCancel, busy }) {
         <input type="date" value={on} onChange={(e) => setOn(e.target.value)} aria-label="Date" style={field} />
       </label>
       <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 17 }}>
-        <input type="checkbox" checked={yearly} onChange={(e) => setYearly(e.target.checked)} style={{ width: 22, height: 22, accentColor: '#A8503A' }} />
+        <input type="checkbox" checked={yearly} onChange={(e) => setYearly(e.target.checked)} style={{ width: 22, height: 22, accentColor: '#16202E' }} />
         Repeats every year
       </label>
       <label style={{ display: 'grid', gap: 6 }}>
@@ -596,20 +642,20 @@ function DateForm({ initial, onSave, onCancel, busy }) {
 function DateRow({ d, next, days, act, busy }) {
   const [editing, setEditing] = useState(false)
   const [removing, setRemoving] = useState(false)
-  const small = { background: 'none', border: '1px solid var(--line)', borderRadius: 10, padding: '7px 12px', fontSize: 15, color: 'var(--ink)' }
+  const small = { background: 'none', border: '1px solid #D6CCB8', borderRadius: 9, padding: '7px 12px', fontFamily: UI, fontSize: 14, fontWeight: 500, color: 'var(--ink)' }
   const shown = next || parseDay(d.on_date)
   const soon = next && days <= 7
   if (editing) return <li><DateForm initial={d} busy={busy} onCancel={() => setEditing(false)} onSave={(args) => act('at_save_date', args).then((ok) => { if (ok) setEditing(false) })} /></li>
   return (
-    <li style={{ ...card, display: 'grid', gap: 10, borderColor: soon ? '#D9B8AC' : 'var(--line)' }} data-date-row>
+    <li style={{ ...card, display: 'grid', gap: 10, borderColor: soon ? '#D8C7A6' : 'var(--line)' }} data-date-row>
       <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-        <div aria-hidden="true" style={{ width: 56, flexShrink: 0, textAlign: 'center', background: soon ? 'var(--clay)' : 'var(--wash)', color: soon ? '#fff' : 'var(--ink)', borderRadius: 12, padding: '7px 0 8px' }}>
-          <div style={{ fontFamily: DISPLAY, fontSize: 11.5, letterSpacing: '0.14em', textTransform: 'uppercase' }}>{MONTHS[shown.getMonth()]}</div>
-          <div style={{ fontFamily: DISPLAY, fontSize: 24, lineHeight: 1.1 }}>{shown.getDate()}</div>
+        <div aria-hidden="true" style={{ width: 56, flexShrink: 0, textAlign: 'center', background: soon ? 'var(--navy)' : 'var(--wash)', color: soon ? FOIL : 'var(--ink)', borderRadius: 12, padding: '7px 0 8px' }}>
+          <div style={{ fontFamily: UI, fontSize: 11, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase' }}>{MONTHS[shown.getMonth()]}</div>
+          <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 28, lineHeight: 1 }}>{shown.getDate()}</div>
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 19, overflowWrap: 'anywhere' }}>{d.title}</div>
-          <div style={{ fontSize: 15, color: soon ? 'var(--clay-d)' : 'var(--muted)' }}>
+          <div style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 22, lineHeight: 1.2, overflowWrap: 'anywhere' }}>{d.title}</div>
+          <div style={{ fontSize: 15, color: soon ? 'var(--wine)' : 'var(--muted)' }}>
             {next ? whenText(days) : shown.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })}
             {next && ` · ${shown.toLocaleDateString(undefined, { weekday: 'short' })}${shown.getFullYear() !== new Date().getFullYear() ? ' ' + shown.getFullYear() : ''}`}
             {milestone(d, next) && ` · ${milestone(d, next)}`}
@@ -626,7 +672,7 @@ function DateRow({ d, next, days, act, busy }) {
       ) : (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <span style={{ flex: 1, fontSize: 16 }}>Remove this from your calendar, for both of you?</span>
-          <button type="button" disabled={busy} onClick={() => act('at_delete_date', { p_id: d.id })} style={{ ...small, background: 'var(--clay)', color: '#fff', borderColor: 'var(--clay)' }}>Remove</button>
+          <button type="button" disabled={busy} onClick={() => act('at_delete_date', { p_id: d.id })} style={{ ...small, background: 'var(--wine)', color: '#fff', borderColor: 'var(--wine)' }}>Remove</button>
           <button type="button" onClick={() => setRemoving(false)} style={small}>Keep</button>
         </div>
       )}
@@ -685,19 +731,19 @@ function NotesTab(props) {
   const waiting = props.state.items.filter((i) => i.kind === 'intimate').length
   const seg = (id, label) => (
     <button type="button" role="tab" aria-selected={view === id} onClick={() => { setView(id); setOpen(false) }}
-      style={{ flex: 1, padding: '10px 8px', borderRadius: 10, border: 'none', fontSize: 16, background: view === id ? 'var(--ink)' : 'transparent', color: view === id ? '#fff' : 'var(--muted)' }}>{label}</button>
+      style={{ flex: 1, padding: '10px 8px', borderRadius: 10, border: 'none', fontSize: 16, fontFamily: UI, fontWeight: 600, background: view === id ? 'var(--ink)' : 'transparent', color: view === id ? IVORY : 'var(--muted)' }}>{label}</button>
   )
   return (
-    <div style={{ display: 'grid', gap: 16 }} className="fu" data-notes-tab>
-      <h1 style={{ ...h2, fontSize: 26 }}>Notes</h1>
+    <div style={{ display: 'grid', gap: 16 }} data-notes-tab>
+      <Band><h1 style={bandTitle}>Notes</h1></Band>
       <div role="tablist" style={{ display: 'flex', gap: 4, background: 'var(--wash)', borderRadius: 12, padding: 4 }}>
         {seg('thanks', 'Thank-you')}{seg('intimate', 'Just Us')}
       </div>
       {view === 'thanks' && <ListTab kind="thanks" bare {...props} />}
       {view === 'intimate' && !open && (
         <section style={{ ...card, textAlign: 'center', display: 'grid', gap: 12, padding: '30px 20px' }} data-just-us-cover>
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--clay)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ justifySelf: 'center' }}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
-          <div style={{ ...h2, fontSize: 21 }}>Just Us</div>
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ justifySelf: 'center' }}><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>
+          <div style={{ ...h2, fontSize: 27 }}>Just Us</div>
           <p style={{ color: 'var(--muted)' }}>Private notes between husband and wife. {waiting ? `${waiting} here.` : 'Nothing here yet.'} Kept covered until you open it.</p>
           <button type="button" onClick={() => setOpen(true)} style={primary}>Open</button>
         </section>
@@ -717,11 +763,11 @@ function DatesTab(props) {
   const [view, setView] = useState('calendar')
   const seg = (id, label) => (
     <button type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}
-      style={{ flex: 1, padding: '10px 8px', borderRadius: 10, border: 'none', fontSize: 16, background: view === id ? 'var(--ink)' : 'transparent', color: view === id ? '#fff' : 'var(--muted)' }}>{label}</button>
+      style={{ flex: 1, padding: '10px 8px', borderRadius: 10, border: 'none', fontSize: 16, fontFamily: UI, fontWeight: 600, background: view === id ? 'var(--ink)' : 'transparent', color: view === id ? IVORY : 'var(--muted)' }}>{label}</button>
   )
   return (
-    <div style={{ display: 'grid', gap: 16 }} className="fu" data-dates-tab>
-      <h1 style={{ ...h2, fontSize: 26 }}>Dates</h1>
+    <div style={{ display: 'grid', gap: 16 }} data-dates-tab>
+      <Band><h1 style={bandTitle}>Dates</h1></Band>
       <div role="tablist" style={{ display: 'flex', gap: 4, background: 'var(--wash)', borderRadius: 12, padding: 4 }}>
         {seg('calendar', 'Calendar')}{seg('ideas', 'Date ideas')}
       </div>
@@ -734,7 +780,7 @@ function DatesTab(props) {
 function Section({ title, children }) {
   return (
     <section>
-      <div style={{ ...eyebrow, color: 'var(--muted)', margin: '0 2px 8px' }}>{title}</div>
+      <div style={{ fontFamily: UI, fontSize: 13, fontWeight: 600, color: 'var(--muted)', margin: '0 2px 8px' }}>{title}</div>
       <div style={card}>{children}</div>
     </section>
   )
@@ -744,16 +790,16 @@ function MoreTab({ state, act, busy, error, onUnlock, onSignOut }) {
   const me = state.couple.members.find((m) => m.me), spouse = state.couple.members.find((m) => !m.me)
   const [name, setName] = useState(me.name)
   const [leaving, setLeaving] = useState(false)
-  const theme = { text: 'var(--ink)', muted: 'var(--muted)', card: 'var(--card)', border: 'var(--line)', danger: '#8F3A26', dangerF: 'rgba(168,80,58,0.08)', dangerB: 'rgba(168,80,58,0.4)', dark: false }
+  const theme = { text: 'var(--ink)', muted: 'var(--muted)', card: 'var(--card)', border: 'var(--line)', danger: '#6A2431', dangerF: 'rgba(124,45,58,0.07)', dangerB: 'rgba(124,45,58,0.4)', dark: false }
   return (
-    <div style={{ display: 'grid', gap: 22 }} className="fu" data-more>
-      <h1 style={{ ...h2, fontSize: 26 }}>More</h1>
+    <div style={{ display: 'grid', gap: 22 }} data-more>
+      <Band><h1 style={bandTitle}>More</h1></Band>
       {error && <Notice tone="error">{error}</Notice>}
 
       <Section title="The two of you">
         <div style={{ display: 'grid', gap: 14 }}>
           <div style={{ fontSize: 18 }}>{spouse ? `${me.name} & ${spouse.name}` : `${me.name} (waiting for your spouse to join)`}</div>
-          {!spouse && <div style={{ fontSize: 16, color: 'var(--muted)' }}>Your code: <strong style={{ fontFamily: DISPLAY, letterSpacing: '0.2em', color: 'var(--ink)' }}>{state.couple.code}</strong></div>}
+          {!spouse && <div style={{ fontSize: 16, color: 'var(--muted)' }}>Your code: <strong style={{ fontFamily: UI, letterSpacing: '0.2em', color: 'var(--ink)' }}>{state.couple.code}</strong></div>}
           <label style={{ display: 'grid', gap: 6 }}>
             <span style={{ fontSize: 16, color: 'var(--muted)' }}>Your first name</span>
             <span style={{ display: 'flex', gap: 8 }}>
@@ -802,7 +848,7 @@ function MoreTab({ state, act, busy, error, onUnlock, onSignOut }) {
           {!leaving ? <button type="button" onClick={() => setLeaving(true)} style={{ ...quiet, color: 'var(--muted)', fontSize: 15 }}>Leave this couple</button> : (
             <div style={{ display: 'grid', gap: 10 }} data-leave>
               <div style={{ fontSize: 16 }}>Leaving removes your check-in answers and disconnects you from {spouse ? spouse.name : 'this couple'}. Use this only if you joined the wrong code.</div>
-              <button type="button" disabled={busy} onClick={() => act('at_leave')} style={{ ...primary, background: '#8F3A26', borderColor: '#8F3A26' }}>Leave</button>
+              <button type="button" disabled={busy} onClick={() => act('at_leave')} style={{ ...primary, background: 'var(--wine)', borderColor: 'var(--wine)', boxShadow: 'none' }}>Leave</button>
               <button type="button" onClick={() => setLeaving(false)} style={secondary}>Stay</button>
             </div>
           )}
@@ -859,21 +905,21 @@ export default function Together({ state, setState, reload, onUnlock, onSignOut,
 
   const shared = { state, act, busy, error }
   return (
-    <div style={{ minHeight: '100vh' }}>
-      <main style={{ maxWidth: 620, margin: '0 auto', padding: 'calc(var(--safe-top) + 22px) 18px calc(env(safe-area-inset-bottom, 0px) + 104px)' }}>
+    <div style={{ minHeight: '100vh', overflowX: 'hidden' }}>
+      <main style={{ maxWidth: 620, margin: '0 auto', padding: '0 18px calc(env(safe-area-inset-bottom, 0px) + 104px)' }}>
         {tab === 'week' && <WeekTab {...shared} onUnlock={onUnlock} onDates={() => go('date')} />}
         {tab === 'prayer' && <ListTab key={tab} kind={tab} {...shared} />}
         {tab === 'thanks' && <NotesTab {...shared} />}
         {tab === 'date' && <DatesTab {...shared} />}
         {tab === 'more' && <MoreTab {...shared} onUnlock={onUnlock} onSignOut={onSignOut} />}
       </main>
-      <nav aria-label="Sections" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, background: 'rgba(251,247,240,0.96)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', borderTop: '1px solid var(--line)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', zIndex: 20 }}>
+      <nav aria-label="Sections" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, background: 'rgba(20,29,41,0.97)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', borderTop: '1px solid rgba(211,182,124,0.4)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', zIndex: 20 }}>
         <div style={{ maxWidth: 620, margin: '0 auto', display: 'flex' }}>
           {TABS.map((t) => (
             <button key={t.id} type="button" onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}
-              style={{ flex: 1, background: 'none', border: 'none', padding: '9px 2px 8px', display: 'grid', justifyItems: 'center', gap: 2, color: tab === t.id ? 'var(--clay-d)' : 'var(--muted)', minHeight: 56 }}>
+              style={{ flex: 1, background: 'none', border: 'none', padding: '9px 2px 8px', display: 'grid', justifyItems: 'center', gap: 2, color: tab === t.id ? FOIL : 'rgba(243,237,224,0.6)', minHeight: 56 }}>
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={tab === t.id ? 2.1 : 1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
-              <span style={{ fontSize: 12.5, fontFamily: DISPLAY, letterSpacing: '0.06em' }}>{t.label}</span>
+              <span style={{ fontSize: 11, fontFamily: UI, fontWeight: tab === t.id ? 600 : 500 }}>{t.label}</span>
             </button>
           ))}
         </div>

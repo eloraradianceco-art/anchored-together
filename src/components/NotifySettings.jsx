@@ -66,7 +66,7 @@ export default function NotifySettings({ supabase, dayName }) {
           <div style={{ fontSize: 15, color: 'var(--muted)' }}>When your spouse adds something, and on check-in day. Never what they wrote.</div>
         </div>
         <button type="button" role="switch" aria-checked={state.enabled} aria-label="Notifications on this device" onClick={toggle} disabled={busy || state.loading || blocked}
-          style={{ width: 52, height: 30, borderRadius: 15, padding: 0, flexShrink: 0, position: 'relative', background: state.enabled ? 'var(--sage)' : '#C9BFAE', border: 'none', opacity: blocked ? 0.45 : 1, transition: 'background .2s' }}>
+          style={{ width: 52, height: 30, borderRadius: 15, padding: 0, flexShrink: 0, position: 'relative', background: state.enabled ? 'var(--navy)' : '#C9C3B6', border: 'none', opacity: blocked ? 0.45 : 1, transition: 'background .2s' }}>
           <span style={{ position: 'absolute', top: 3, left: state.enabled ? 25 : 3, width: 24, height: 24, borderRadius: '50%', background: '#fff', boxShadow: '0 1px 3px rgba(0,0,0,0.3)', transition: 'left .2s' }} />
         </button>
       </div>
@@ -76,7 +76,7 @@ export default function NotifySettings({ supabase, dayName }) {
           <input type="time" value={state.time} disabled={blocked} onChange={(e) => changeTime(e.target.value)}
             style={{ marginLeft: 6, background: '#fff', border: '1px solid var(--line)', borderRadius: 8, padding: '6px 10px' }} />
         </label>
-        {state.enabled && <button type="button" onClick={test} disabled={busy} style={{ background: 'var(--wash)', border: '1px solid var(--line)', color: 'var(--ink)', padding: '7px 14px', borderRadius: 10, fontSize: 15 }}>Send a test</button>}
+        {state.enabled && <button type="button" onClick={test} disabled={busy} style={{ background: 'none', border: '1px solid #D6CCB8', color: 'var(--ink)', padding: '7px 14px', borderRadius: 9, fontSize: 14, fontWeight: 500, fontFamily: "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" }}>Send a test</button>}
       </div>
       {note && <div role="status" style={{ marginTop: 12, fontSize: 15, lineHeight: 1.5, color: 'var(--muted)', fontStyle: 'italic' }}>{note}</div>}
     </div>

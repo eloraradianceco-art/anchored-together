@@ -10,9 +10,9 @@
     <link rel="manifest" href="/manifest.json"/>
     <meta name="apple-mobile-web-app-capable" content="yes"/>
     <meta name="mobile-web-app-capable" content="yes"/>
-    <meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
     <meta name="apple-mobile-web-app-title" content="Together"/>
-    <meta name="theme-color" content="#FBF7F0"/>
+    <meta name="theme-color" content="#141D29"/>
     <meta property="og:type" content="website"/>
     <meta property="og:site_name" content="Elora Radiance Co."/>
     <meta property="og:title" content="Anchored Together — A Weekly Check-In for Married Couples"/>
@@ -22,19 +22,22 @@
     <meta name="twitter:card" content="summary"/>
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet"/>
     <style>
-      :root{--bg:#FBF7F0;--ink:#22303F;--muted:#5E6B78;--clay:#A8503A;--clay-d:#8F4230;--gold:#8A6A2F;--line:#E3D8C5;--card:#FFFFFF;--sage:#3F6B52;--wash:#F4ECDF;
+      :root{--bg:#F3F1EC;--navy:#16202E;--ink:#16202E;--muted:#5C6670;--wine:#7C2D3A;--clay:#16202E;--clay-d:#7C2D3A;--gold:#8A6A2F;--line:#E0D8C8;--card:#FFFEFB;--sage:#3F6B52;--wash:#EBE6DA;
         --top-band:0px;--safe-top:env(safe-area-inset-top,0px)}
       .ipad-app{--top-band:32px;--safe-top:calc(env(safe-area-inset-top,0px) + 32px)}
       *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
       html,body,#root{min-height:100%}
+      html{background:#141D29}
       body{background:var(--bg);color:var(--ink);font-family:"EB Garamond",Georgia,serif;font-size:18px;line-height:1.55;overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
       button,input,select,textarea{font-family:inherit;color:inherit}
       button{cursor:pointer}
       textarea,input,select{font-size:17px}
-      textarea:focus,input:focus,select:focus{outline:2px solid rgba(168,80,58,.45);outline-offset:1px}
-      button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+      textarea:focus,input:focus,select:focus{outline:2px solid rgba(138,106,47,.55);outline-offset:1px}
+      textarea.ruled:focus{outline:none;background-image:repeating-linear-gradient(transparent,transparent 31px,#B99A5E 31px,#B99A5E 32px)!important}
+      ::placeholder{color:#8A939C}
+      button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #B99A5E;outline-offset:2px}
       @keyframes fu{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}.fu{animation:fu .3s ease both}
       @media (prefers-reduced-motion:reduce){.fu{animation:none}}
       details>summary{list-style:none;cursor:pointer}details>summary::-webkit-details-marker{display:none}
