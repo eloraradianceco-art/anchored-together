@@ -835,7 +835,7 @@ function MoreTab({ state, act, busy, error, onUnlock, onSignOut }) {
 
       <Section title="More from Elora Radiance">
         <ul style={{ listStyle: 'none', display: 'grid', gap: 10 }}>
-          {[['Anchored Steps', 'A 52-week guided Scripture journal.', 'https://eloraradiance.com/anchored-steps'], ['Armed & Anchored', 'Spiritual warfare training: 26 weapons of the believer.', 'https://eloraradiance.com/armed-anchored'], ['Anchored Verse', 'Scripture for what you are feeling right now. Free.', 'https://verse.eloraradiance.com']].map(([n, d, u]) => (
+          {[['Anchored Steps', 'A 52-week guided Scripture journal.', 'https://eloraradiance.com/anchored-steps'], ['Armed & Anchored', 'Spiritual warfare training: 26 weapons of the believer.', 'https://eloraradiance.com/armed-anchored'], ['Anchored Verse', 'Scripture for what you are feeling right now. Free.', 'https://verse.eloraradiance.com'], ['The Red Letters', 'The words of Jesus by theme. Free.', 'https://eloraradiance.com/red-letters'], ['The Living Planner', 'Tasks, habits, goals, budget and faith in one place.', 'https://eloraradiance.com/the-living-planner']].map(([n, d, u]) => (
             <li key={n}><a href={u} target="_blank" rel="noopener" style={{ color: 'var(--ink)', textDecoration: 'none', display: 'block' }}><strong style={{ fontWeight: 600 }}>{n}</strong><br /><span style={{ color: 'var(--muted)', fontSize: 16 }}>{d}</span></a></li>
           ))}
         </ul>
