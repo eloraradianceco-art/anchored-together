@@ -92,6 +92,7 @@ dates**; a **page on eloraradiance.com**; an **intimate section** ("naughty mess
 - Privacy and Terms (effective Dec 23, 2026) and Support: Anchored Together named; what a couple shares with each
   other, notifications, per-couple purchase, pairing help and account deletion described. Scripture credits table.
   Sitemap (page + images) and short links.
+- Just Us has a feature card on the page and is named in Privacy (added the same evening).
 - **Not on the page:** the giving line, and any All-Access claim (both undecided). The All-Access and Library pages'
   own wording was not changed.
 - **Not done:** the other apps' in-app "More from Elora Radiance" lists and delete-account wording don't mention
