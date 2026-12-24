@@ -24,13 +24,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet"/>
     <style>
-      :root{--bg:#F3F1EC;--navy:#16202E;--ink:#16202E;--muted:#5C6670;--wine:#7C2D3A;--clay:#16202E;--clay-d:#7C2D3A;--gold:#8A6A2F;--line:#E0D8C8;--card:#FFFEFB;--sage:#3F6B52;--wash:#EBE6DA;
+      :root{--linen:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='h' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01 1.1' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.34  0 0 0 0 0.2  0.36 0 0 0 -0.1'/%3E%3C/filter%3E%3Cfilter id='v' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1 0.01' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42  0 0 0 0 0.34  0 0 0 0 0.2  0.36 0 0 0 -0.1'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url%28%23h%29'/%3E%3Crect width='300' height='300' filter='url%28%23v%29'/%3E%3C/svg%3E");--linen-dark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='h' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.01 1.1' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.95  0 0 0 0 0.88  0 0 0 0 0.72  0.2 0 0 0 -0.06'/%3E%3C/filter%3E%3Cfilter id='v' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1 0.01' numOctaves='2' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.95  0 0 0 0 0.88  0 0 0 0 0.72  0.2 0 0 0 -0.06'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url%28%23h%29'/%3E%3Crect width='300' height='300' filter='url%28%23v%29'/%3E%3C/svg%3E");--bg:#F3F1EC;--navy:#16202E;--ink:#16202E;--muted:#5C6670;--wine:#7C2D3A;--clay:#16202E;--clay-d:#7C2D3A;--gold:#8A6A2F;--line:#E0D8C8;--card:#FFFEFB;--sage:#3F6B52;--wash:#EBE6DA;
         --top-band:0px;--safe-top:env(safe-area-inset-top,0px)}
       .ipad-app{--top-band:32px;--safe-top:calc(env(safe-area-inset-top,0px) + 32px)}
       *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
       html,body,#root{min-height:100%}
       html{background:#141D29}
-      body{background:var(--bg);color:var(--ink);font-family:"EB Garamond",Georgia,serif;font-size:18px;line-height:1.55;overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+      /* Linen: a woven thread texture over the page colour, and a finer one on the navy cover. Cards stay smooth, like paper laid on cloth. */
+      body{background:var(--bg) var(--linen);background-size:200px 200px;color:var(--ink);font-family:"EB Garamond",Georgia,serif;font-size:18px;line-height:1.55;overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
       button,input,select,textarea{font-family:inherit;color:inherit}
       button{cursor:pointer}
       textarea,input,select{font-size:17px}

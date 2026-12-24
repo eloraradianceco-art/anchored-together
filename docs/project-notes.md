@@ -139,3 +139,6 @@ through the year), vellum pages below, a navy tab bar with gold for the active t
   is unchanged; only its colours in `src/entryBrand.js` changed.
 - Status bar is `black-translucent`, so every screen must start with a dark top (the `Band` component).
 - Website pictures were re-made with `scripts/site-shots.cjs` (needs `@fontsource/cormorant-garamond` in the fonts folder).
+- **Linen (same evening, Anthony's request):** the vellum pages and the navy cover and tab bar carry a fine woven
+  linen texture; cards stay smooth. The texture is two CSS variables in `index.html` (`--linen`, `--linen-dark`)
+  written by `python3 scripts/linen.py`; strength is set by the numbers in that script.

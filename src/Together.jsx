@@ -58,7 +58,7 @@ const ruled = { width: '100%', border: 'none', borderRadius: 0, padding: '0 2px'
 // status bar), while what is inside it lines up with the page below.
 function Band({ children, tall = false }) {
   return (
-    <div data-band style={{ background: 'radial-gradient(120% 150% at 50% 0%, #24344A 0%, #141D29 72%)', color: IVORY, marginLeft: 'calc(50% - 50vw)', marginRight: 'calc(50% - 50vw)',
+    <div data-band style={{ background: 'var(--linen-dark) 0 0 / 200px 200px, radial-gradient(120% 150% at 50% 0%, #24344A 0%, #141D29 72%)', color: IVORY, marginLeft: 'calc(50% - 50vw)', marginRight: 'calc(50% - 50vw)',
       padding: `calc(var(--safe-top) + ${tall ? 18 : 14}px) max(18px, calc(50vw - 292px)) ${tall ? 26 : 18}px`, borderBottom: '1px solid rgba(211,182,124,0.45)' }}>
       {children}
     </div>
@@ -913,7 +913,7 @@ export default function Together({ state, setState, reload, onUnlock, onSignOut,
         {tab === 'date' && <DatesTab {...shared} />}
         {tab === 'more' && <MoreTab {...shared} onUnlock={onUnlock} onSignOut={onSignOut} />}
       </main>
-      <nav aria-label="Sections" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, background: 'rgba(20,29,41,0.97)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', borderTop: '1px solid rgba(211,182,124,0.4)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', zIndex: 20 }}>
+      <nav aria-label="Sections" style={{ position: 'fixed', left: 0, right: 0, bottom: 0, background: 'var(--linen-dark) 0 0 / 200px 200px, rgba(20,29,41,0.97)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', borderTop: '1px solid rgba(211,182,124,0.4)', paddingBottom: 'env(safe-area-inset-bottom, 0px)', zIndex: 20 }}>
         <div style={{ maxWidth: 620, margin: '0 auto', display: 'flex' }}>
           {TABS.map((t) => (
             <button key={t.id} type="button" onClick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}
