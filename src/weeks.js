@@ -13,7 +13,8 @@ export const SEASONS = [
   { name: 'Legacy', from: 40, to: 52, line: 'What your marriage is for.' },
 ]
 
-// The same five every week, so the check-in becomes a habit. Answered alone, opened together.
+// The five touchpoints of every check-in. The labels and keys never change; the wording of each prompt changes
+// every week (src/prompts.js). The prompts here are the fallback. Answered alone, opened together.
 export const RHYTHM = [
   { key: 'thanks', label: 'Thank you', prompt: 'One thing I am thankful for about you this week.', hint: 'Name the moment, not just the trait.' },
   { key: 'close', label: 'Close', prompt: 'When I felt closest to you this week.', hint: '' },

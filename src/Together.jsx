@@ -7,6 +7,7 @@ import { call, friendly } from './api'
 import { WEEKS, RHYTHM, SEASONS } from './weeks'
 import { VERSES } from './verses.generated'
 import { REFLECTIONS } from './reflections'
+import { WEEK_PROMPTS, SEASON_PROMPTS } from './prompts'
 import { APP_URL } from './entryBrand'
 import NotifySettings from './components/NotifySettings'
 import AccountPrivacy from './components/AccountPrivacy'
@@ -151,7 +152,14 @@ function Invite({ code }) {
 }
 
 // ── a week's check-in ──────────────────────────────────────────────────────────────────────────
-const promptsFor = (week) => [{ key: 'week', label: 'This week', prompt: week.question, hint: '' }, ...RHYTHM]
+// The six prompts for a week: its own question, then the five touchpoints worded for that week (src/prompts.js).
+// The keys never change, so answers always line up with their touchpoint.
+const promptsFor = (week) => {
+  const mine = WEEK_PROMPTS[week.n] || {}
+  const season = SEASON_PROMPTS[Math.max(0, SEASONS.findIndex((s) => week.n >= s.from && week.n <= s.to))] || {}
+  return [{ key: 'week', label: 'This week', prompt: week.question, hint: '' },
+    ...RHYTHM.map((r) => ({ ...r, prompt: mine[r.key] || season[r.key] || r.prompt }))]
+}
 
 function CheckinForm({ ck, week, spouseName, spouseDone, onSave }) {
   const draftKey = 'at_draft_' + ck.id
@@ -277,6 +285,13 @@ function WeekView({ ck, state, act, busy, error, onUnlock, isCurrent }) {
         <>
           <Notice>Both of you have finished. Sit down together and read these out loud.</Notice>
           <Answers ck={ck} week={week} myName={me.name} spouseName={spouseName} both />
+          {WEEK_PROMPTS[week.n]?.deeper && (
+            <section style={{ ...card, borderColor: '#D9B8AC' }} data-deeper>
+              <div style={eyebrow}>Go deeper · talk, don’t type</div>
+              <p style={{ fontSize: 20, lineHeight: 1.5, marginTop: 6 }}>{WEEK_PROMPTS[week.n].deeper}</p>
+              <p style={{ fontSize: 16, color: 'var(--muted)', marginTop: 10 }}>Ask each other out loud. Take turns, and let the answer be as long as it needs to be.</p>
+            </section>
+          )}
           <section style={{ ...card, background: 'var(--wash)', borderColor: '#E6D9C2' }}>
             <div style={eyebrow}>This week, together</div>
             <p style={{ fontSize: 19, marginTop: 6 }}>{week.step}</p>

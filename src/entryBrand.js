@@ -9,7 +9,7 @@ export const BRAND = {
   headline: 'Stay close on purpose. One honest check-in a week.',
   unlockHeadline: 'Keep going. All 52 weeks, for both of you.',
   groups: [
-    { title: 'Each week', items: ['One Scripture, a reflection and a question for your marriage', 'Five prompts: thank you, close, missed, ahead, pray', 'One small step to take together'] },
+    { title: 'Each week', items: ['One Scripture, a reflection and a question for your marriage', 'Thank you, close, missed, ahead, pray: asked a new way every week', 'One small step to take together'] },
     { title: 'Honest', items: ['Answer on your own, with no one watching', 'Answers stay sealed until you have both finished', 'Open them together and talk'] },
     { title: 'All week', items: ['A shared prayer list, with answers marked', 'Thank-you notes, date ideas and a shared calendar of important dates', 'Your spouse is notified when you add something'] },
   ],

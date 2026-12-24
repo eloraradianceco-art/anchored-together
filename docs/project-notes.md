@@ -4,7 +4,7 @@ A weekly check-in for Christian married couples. Anthony's idea came from a prin
 copies nothing from it** (original prompts, structure and name; Scripture is the BSB).
 Decisions (Anthony, 2026-12-23): name **Anchored Together**; **$49.99 once per couple; week 1 free**; a deeper
 reflection for each week; a **Contents** page; **weeks stay one at a time** (he likes that); a **calendar of important
-dates**; a **page on eloraradiance.com**; an **intimate section** ("naughty messages, bedroom talk"), built as **Just Us**.
+dates**; a **page on eloraradiance.com**; an **intimate section** ("naughty messages, bedroom talk"), built as **Just Us**; **prompts must not go stale: "the goal is to foster growth the entire year"**.
 
 ## Status
 - **App live at https://together.eloraradiance.com** (Vercel project `anchored-together`, created by Anthony; domain
@@ -28,8 +28,12 @@ dates**; a **page on eloraradiance.com**; an **intimate section** ("naughty mess
   code or the invitation link (`/?join=CODE`, remembered through sign-up). The joiner gets the other role. The invite
   card disappears once the spouse joins; the code then stops working.
 - 52 weeks in four seasons (Foundation, Friendship, Pressure, Legacy). Each week: theme, one Scripture, a short
-  thought, a three-paragraph reflection (about 130 words), one question, then the same five prompts (thank you,
-  close, missed, ahead, pray), and one step together.
+  thought, a three-paragraph reflection (about 130 words), one question, then five touchpoints (thank you, close,
+  missed, ahead, pray), and one step together.
+- **Prompts change every week** (`src/prompts.js`): the five touchpoints and their saved keys stay, but thank you,
+  close and missed are worded for each week's theme (156 unique prompts) and ahead and pray change with the season.
+  Week 1 keeps the original wording. After both answers open, a **"Go deeper · talk, don't type"** question appears
+  (52, one per week; often about family of origin, fear, faith), for conversation, not writing.
 - **Contents** (button on the Week tab): all 52 weeks by season with theme, reference and status (opened together,
   waiting, yours to finish, next, locked). A started week opens from it; later weeks show title and reference only.
 - **Sealed answers:** each spouse answers alone; the database returns a spouse's answers only when both have
@@ -51,6 +55,7 @@ dates**; a **page on eloraradiance.com**; an **intimate section** ("naughty mess
 
 ## Content files
 - `src/weeks.js`: theme, reference, thought, question, step.
+- `src/prompts.js`: each week's wording of the five touchpoints and its talk-it-through question.
 - `src/reflections.js`: the longer reflection per week, as paragraphs. Scripture is described or referenced there,
   **never quoted from a licensed translation**.
 - `src/verses.generated.js`: verse wording, built from the published BSB USFM files
@@ -103,7 +108,7 @@ dates**; a **page on eloraradiance.com**; an **intimate section** ("naughty mess
   third person can't join, week 2 locked unpaid, spouse's purchase unlocks both, tables and internal functions not
   callable), 12 on dates (stranger refused, either spouse edits, next-occurrence maths incl. Feb 29) and 7 on private
   notes (stranger can't read or delete, either spouse deletes, removed when a spouse leaves).
-- Browser (`npm test`), two spouses on two devices with a stand-in database: 70 checks, all passing.
+- Browser (`npm test`), two spouses on two devices with a stand-in database: 73 checks, all passing.
 - Website: new page and homepage render with no errors, no broken images and no sideways scroll at phone and
   desktop widths; homepage menu fits one row at 1440px with the real fonts; live page answers.
 - Live: Anthony opened the app on iPad and iPhone and started Week 1.
