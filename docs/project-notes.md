@@ -134,7 +134,8 @@ through the year), vellum pages below, a navy tab bar with gold for the active t
   cards `#FFFEFB`, wine `#7C2D3A` for attention and delete. The old clay is gone.
 - Type: Cormorant Garamond for titles, prompts and Scripture; EB Garamond for reading and writing; the device's
   own sans for buttons, tabs and small labels. No tracked capitals in the signed-in app.
-- Answers are written on ruled lines, not in boxes. A sealed check-in shows a round seal with the two rings.
+- Answers are written in a framed ivory box with a gold edge while writing (ruled lines were tried and Anthony
+  asked for the box back, 2026-12-24). A sealed check-in shows a round seal with the two rings.
 - Welcome, sign-in, unlock, loading and reset-password screens are navy and gold. The shared `EntryScreens.jsx`
   is unchanged; only its colours in `src/entryBrand.js` changed.
 - Status bar is `black-translucent`, so every screen must start with a dark top (the `Band` component).

@@ -51,8 +51,8 @@ const primary = { display: 'block', width: '100%', background: 'var(--navy)', co
 const secondary = { ...primary, background: 'transparent', color: 'var(--navy)', border: '1px solid rgba(22,32,46,0.3)', boxShadow: 'none' }
 const quiet = { background: 'none', border: 'none', color: 'var(--wine)', textDecoration: 'underline', textUnderlineOffset: 3, fontSize: 16, padding: '8px 4px' }
 const field = { width: '100%', background: '#fff', border: '1px solid #D6CCB8', borderRadius: 10, padding: '12px 14px', lineHeight: 1.5 }
-// Writing lines, like a page: one rule under every line of the answer.
-const ruled = { width: '100%', border: 'none', borderRadius: 0, padding: '0 2px', fontSize: 18.5, lineHeight: '32px', minHeight: 97, resize: 'vertical', background: 'repeating-linear-gradient(transparent, transparent 31px, #DDD3BF 31px, #DDD3BF 32px)', backgroundAttachment: 'local', color: 'var(--ink)' }
+// The answer box: ivory paper set into the card, a fine double edge, and a gold edge while writing.
+const answerBox = { width: '100%', background: 'linear-gradient(#FFFFFF, #FCFAF5)', border: '1px solid #D8CDB6', borderRadius: 12, padding: '14px 16px', fontSize: 18.5, lineHeight: 1.6, minHeight: 124, resize: 'vertical', color: 'var(--ink)', boxShadow: 'inset 0 2px 5px rgba(22,32,46,0.07), 0 0 0 4px rgba(216,205,182,0.22)' }
 
 // The navy band across the top of every screen: the cover of the book. It runs edge to edge (and under the
 // status bar), while what is inside it lines up with the page below.
@@ -238,7 +238,7 @@ function CheckinForm({ ck, week, spouseName, spouseDone, onSave }) {
           <span style={eyebrow}>{i === 0 ? 'This week’s question' : p.label}</span>
           <span style={{ fontFamily: DISPLAY, fontWeight: 600, fontSize: 23, lineHeight: 1.25 }}>{p.prompt}</span>
           {p.hint && <span style={{ fontSize: 15.5, color: 'var(--muted)', fontStyle: 'italic' }}>{p.hint}</span>}
-          <textarea value={answers[p.key] || ''} onChange={(e) => change(p.key, e.target.value)} rows={3} maxLength={3000} aria-label={p.prompt} className="ruled" style={{ ...ruled, marginTop: 4 }} />
+          <textarea value={answers[p.key] || ''} onChange={(e) => change(p.key, e.target.value)} rows={3} maxLength={3000} aria-label={p.prompt} className="answer" placeholder="Write here…" style={{ ...answerBox, marginTop: 8 }} />
         </label>
       ))}
       <div role="status" style={{ fontSize: 15, color: 'var(--muted)', textAlign: 'center', minHeight: 22 }}>{status}</div>
